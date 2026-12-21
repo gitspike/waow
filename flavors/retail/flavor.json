@@ -1,0 +1,15 @@
+{
+  "key": "retail",
+  "name": "World of Warcraft (retail)",
+  "host": "www.warcraftlogs.com",
+  "setup": "",
+  "rankings": {
+    "difficulty": null,
+    "size": null,
+    "partition": null
+  },
+  "buff_words": {
+    "self": [],
+    "raid": []
+  }
+}

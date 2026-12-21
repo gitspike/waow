@@ -1,0 +1,9 @@
+# build output
+/waow
+/dist/
+# user data belongs in the tool home, never in this repo
+.env
+cache/
+reports/
+notes/
+profile.json

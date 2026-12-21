@@ -1,0 +1,27 @@
+{
+  "key": "fresh",
+  "name": "WoW Classic Fresh and Anniversary",
+  "host": "fresh.warcraftlogs.com",
+  "setup": "",
+  "rankings": {
+    "difficulty": null,
+    "size": null,
+    "partition": null
+  },
+  "buff_words": {
+    "self": [
+      "juju",
+      "firewater",
+      "rum",
+      "mojo"
+    ],
+    "raid": [
+      "songflower",
+      "warchief",
+      "zandalar",
+      "fengus",
+      "mol'dar",
+      "slip'kik"
+    ]
+  }
+}

@@ -1,0 +1,396 @@
+// Command waow analyzes World of Warcraft raid logs from Warcraft Logs.
+//
+// Bring your own keys: each user makes their own Warcraft Logs API client.
+// Bring your own model: waow never calls a language model. It prints findings and JSON that
+// any agent or model can read (see `waow mcp` for an MCP server).
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/gitspike/waow/internal/analysis"
+	"github.com/gitspike/waow/internal/app"
+	"github.com/gitspike/waow/internal/data"
+	"github.com/gitspike/waow/internal/flavor"
+	"github.com/gitspike/waow/internal/home"
+)
+
+var version = "dev"
+
+type common struct {
+	flavor     string
+	json       bool
+	difficulty int
+	size       int
+	partition  int
+}
+
+func (c *common) add(cmd *cobra.Command) {
+	cmd.Flags().StringVar(&c.flavor, "flavor", "", "WoW flavor: retail, classic, fresh, sod, forever (default: from the log link or profile.json)")
+	cmd.Flags().BoolVar(&c.json, "json", false, "print the result as JSON (for agents and scripts)")
+	cmd.Flags().IntVar(&c.difficulty, "difficulty", 0, "rankings: raid difficulty ID (for example retail Mythic = 5)")
+	cmd.Flags().IntVar(&c.size, "size", 0, "rankings: raid size (for example 10 or 25)")
+	cmd.Flags().IntVar(&c.partition, "partition", 0, "rankings: partition (phase) ID")
+}
+
+func (c *common) filter() data.RankingFilter {
+	var f data.RankingFilter
+	if c.difficulty != 0 {
+		f.Difficulty = &c.difficulty
+	}
+	if c.size != 0 {
+		f.Size = &c.size
+	}
+	if c.partition != 0 {
+		f.Partition = &c.partition
+	}
+	return f
+}
+
+func (c *common) env(link, character string) (*app.Env, error) {
+	e, err := app.Setup(c.flavor, link, character, c.filter())
+	if err != nil {
+		return nil, err
+	}
+	e.Log = func(format string, a ...any) { fmt.Fprintf(os.Stderr, format, a...) }
+	return e, nil
+}
+
+func printJSON(v any) error {
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	return enc.Encode(v)
+}
+
+func footer(e *app.Env, jsonMode bool) {
+	p, err := e.Points()
+	if err != nil {
+		return
+	}
+	out := os.Stdout
+	if jsonMode {
+		out = os.Stderr
+	}
+	fmt.Fprintf(out, "\nAPI: %d uncached calls · %.0f/%.0f points used this hour\n", e.C.NetworkCalls, p.PointsSpentThisHour, p.LimitPerHour)
+}
+
+func printSummary(r *app.CompareResult) {
+	res, me := r.Comparison, r.Comparison.Me
+	fmt.Printf("\n== %s: %.0f %s (parse %d) vs top median %.0f → %.0f%%  [%d top players: %s]\n", me.Boss, me.Amount,
+		strings.ToUpper(r.Context.Metric), r.Context.Parse, res.Amount.Median, 100*me.Amount/res.Amount.Median, res.N, r.Context.Selection)
+	for i, f := range res.Findings {
+		if i >= 6 {
+			break
+		}
+		fmt.Printf("  %d. %s\n", i+1, f.Plain())
+	}
+	fmt.Printf("  report: %s\n", r.Report)
+}
+
+func charCmd(use, short string, needBoss, needZone bool) *cobra.Command {
+	var c common
+	var o app.CompareOpts
+	var zone string
+	cmd := &cobra.Command{
+		Use:   use + " <character or alias>",
+		Short: short,
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			o.Name = args[0]
+			e, err := c.env("", o.Name)
+			if err != nil {
+				return err
+			}
+			switch {
+			case use == "overview":
+				r, err := e.Overview(o.Name, o.Server, o.Region, o.Metric)
+				if err != nil {
+					return err
+				}
+				if c.json {
+					printJSON(r)
+				} else {
+					printOverview(r)
+				}
+			case needBoss:
+				r, err := e.Compare(o)
+				if err != nil {
+					return err
+				}
+				if c.json {
+					printJSON(r)
+				} else {
+					printSummary(r)
+				}
+			case needZone:
+				r, err := e.Zone(o, zone)
+				if err != nil {
+					return err
+				}
+				if c.json {
+					printJSON(r)
+				} else {
+					for _, m := range r.Missing {
+						fmt.Printf("  %s\n", m)
+					}
+					for _, x := range r.Results {
+						printSummary(x)
+					}
+				}
+			}
+			footer(e, c.json)
+			return nil
+		},
+	}
+	c.add(cmd)
+	f := cmd.Flags()
+	f.StringVar(&o.Server, "server", "", "server slug (default from profile.json)")
+	f.StringVar(&o.Region, "region", "", "EU / US / KR / TW / CN (default from profile.json)")
+	f.StringVar(&o.Metric, "metric", "dps", "dps or hps")
+	if needBoss || needZone {
+		f.StringVar(&o.Kill, "kill", "latest", "latest | best | index | REPORTCODE:FIGHTID")
+		f.IntVar(&o.Top, "top", 10, "how many top players to compare with")
+		f.Float64Var(&o.Window, "window", 0.35, "prefer top kills within this share of your kill length (0 = off)")
+		f.StringVar(&o.Spec, "spec", "", "override spec name (default: spec of your kill)")
+	}
+	if needBoss {
+		f.StringVar(&o.Boss, "boss", "", "boss name (part of the name is enough)")
+		cmd.MarkFlagRequired("boss")
+	}
+	if needZone {
+		f.StringVar(&zone, "zone", "", "raid name")
+		cmd.MarkFlagRequired("zone")
+	}
+	return cmd
+}
+
+func printOverview(r app.OverviewResult) {
+	c := r.Character
+	var gs []string
+	for _, g := range c.Guilds {
+		gs = append(gs, g.Name)
+	}
+	guilds := strings.Join(gs, ", ")
+	if guilds == "" {
+		guilds = "no guild"
+	}
+	fmt.Printf("%s · level %d %s · %s · %s/%s · %s\n", c.Name, c.Level, c.ClassName, c.Faction.Name, c.Server.Region.Slug, c.Server.Name, guilds)
+	pf := func(p *float64) string {
+		if p == nil {
+			return "    -"
+		}
+		return fmt.Sprintf("%5.1f", *p)
+	}
+	for _, z := range r.Zones {
+		if z.BestPerformanceAverage != nil && *z.BestPerformanceAverage != 0 {
+			fmt.Printf("\n%s: best-parse average %.1f\n", z.Zone, *z.BestPerformanceAverage)
+		} else {
+			fmt.Printf("\n%s\n", z.Zone)
+		}
+		for _, b := range z.Bosses {
+			name := b.Boss
+			if len([]rune(name)) > 30 {
+				name = string([]rune(name)[:30])
+			}
+			fmt.Printf("  %-30s kills %d  best %s  median %s  best %s %.0f  (%s)\n", name, b.Kills, pf(b.BestPercent),
+				pf(b.MedianPercent), strings.ToUpper(r.Metric), b.BestAmount, b.Spec)
+		}
+	}
+}
+
+func fightCmd() *cobra.Command {
+	var c common
+	var o app.FightOpts
+	cmd := &cobra.Command{
+		Use:   "fight <report link or code>",
+		Short: "Why no kill: every pull of a boss in a report, benchmarked against other raids' kills",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			o.Report = args[0]
+			e, err := c.env(o.Report, "")
+			if err != nil {
+				return err
+			}
+			r, err := e.Fight(o)
+			if err != nil {
+				return err
+			}
+			if c.json {
+				printJSON(r)
+			} else {
+				fmt.Printf("\n== %s · %d pulls · analysed fight %d (%s) vs %d kills\n", r.Encounter.Name, len(r.Night), r.Pull.FightID, r.PickLabel, r.Kills.N)
+				for i, f := range r.Findings {
+					fmt.Printf("  %d. %s\n", i+1, f.Plain())
+				}
+				fmt.Printf("  report: %s\n", r.Report)
+			}
+			footer(e, c.json)
+			return nil
+		},
+	}
+	c.add(cmd)
+	f := cmd.Flags()
+	f.StringVar(&o.Boss, "boss", "", "boss name (optional if the link has fight=N)")
+	f.StringVar(&o.Pull, "pull", "", "best (default) | latest | FIGHTID")
+	f.IntVar(&o.Refs, "refs", 5, "number of reference kills")
+	f.StringVar(&o.RefMetric, "ref-metric", "execution", "which kills to benchmark against: cleanest (execution) or fastest (speed)")
+	return cmd
+}
+
+func watchCmd() *cobra.Command {
+	var c common
+	var player, spec string
+	var interval, top, maxPolls int
+	var idle float64
+	cmd := &cobra.Command{
+		Use:   "watch <live report link or code>",
+		Short: "Live coach: short feedback for one player after each finished pull of a live log",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			e, err := c.env(args[0], player)
+			if err != nil {
+				return err
+			}
+			name, ch := e.Home.Character(player)
+			if spec == "" {
+				spec = ch.Spec
+			}
+			if spec == "" {
+				return fmt.Errorf("give --spec, or set a spec for '%s' in %s", player, e.Home.ProfileFile)
+			}
+			code, _ := data.ParseReport(args[0])
+			co := &analysis.Coach{C: e.C, Code: code, Player: name, Spec: spec, Top: top, Words: e.Words(), Rankings: e.Filter}
+			analysis.Watch(co, analysis.WatchOpts{Interval: time.Duration(interval) * time.Second,
+				IdleStop: time.Duration(idle * float64(time.Minute)), MaxPolls: maxPolls, LatestFirst: true}, os.Stdout)
+			return nil
+		},
+	}
+	c.add(cmd)
+	f := cmd.Flags()
+	f.StringVar(&player, "player", "main", "character name or profile alias")
+	f.StringVar(&spec, "spec", "", "spec name as on Warcraft Logs, e.g. Fury (default: from profile.json)")
+	f.IntVar(&interval, "interval", 90, "seconds between polls (about 2 points each)")
+	f.IntVar(&top, "top", 5, "top players to compare with")
+	f.Float64Var(&idle, "idle-stop", 30, "stop after this many minutes without a new pull")
+	f.IntVar(&maxPolls, "max-polls", 0, "stop after N polls (0 = no limit)")
+	return cmd
+}
+
+func pointsCmd() *cobra.Command {
+	var c common
+	cmd := &cobra.Command{
+		Use:   "points",
+		Short: "API points used and left this hour",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			e, err := c.env("", "")
+			if err != nil {
+				return err
+			}
+			p, err := e.Points()
+			if err != nil {
+				return err
+			}
+			if c.json {
+				return printJSON(p)
+			}
+			fmt.Printf("%s: %.0f/%.0f points used this hour, reset in %.0f s\n", p.Host, p.PointsSpentThisHour, p.LimitPerHour, p.PointsResetIn)
+			return nil
+		},
+	}
+	c.add(cmd)
+	return cmd
+}
+
+func initCmd() *cobra.Command {
+	var git bool
+	cmd := &cobra.Command{
+		Use:   "init <dir>",
+		Short: "Make a tool home for your API keys, profile, cache, reports and notes",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			h, made, err := home.Init(args[0], git)
+			if err != nil {
+				return err
+			}
+			created := strings.Join(made, ", ")
+			if created == "" {
+				created = "nothing (already set up)"
+			}
+			fmt.Printf("Tool home: %s\n  created: %s\n", h.Path, created)
+			fmt.Printf("  next: put your API client in %s and your characters in %s\n", h.EnvFile, h.ProfileFile)
+			fmt.Printf("  then run commands from %s, or set WAOW_HOME=%s\n", h.Path, h.Path)
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&git, "git", false, "also run git init, ignoring .env and cache/")
+	return cmd
+}
+
+func flavorsCmd() *cobra.Command {
+	var asJSON bool
+	var notes string
+	cmd := &cobra.Command{
+		Use:   "flavors",
+		Short: "List the WoW flavors, or print one flavor's game notes (--notes KEY)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			all, err := flavor.All(home.Find().Flavors)
+			if err != nil {
+				return err
+			}
+			if notes != "" {
+				f, err := flavor.Get(all, notes)
+				if err != nil {
+					return err
+				}
+				fmt.Print(f.Notes)
+				return nil
+			}
+			list := app.FlavorList(all)
+			if asJSON {
+				return printJSON(list)
+			}
+			for _, f := range list {
+				fmt.Printf("%-8s %-26s %s\n", f.Key, f.Host, f.Name)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "print as JSON")
+	cmd.Flags().StringVar(&notes, "notes", "", "print the game notes of this flavor")
+	return cmd
+}
+
+func main() {
+	root := &cobra.Command{
+		Use:           "waow",
+		Short:         "World of Warcraft raid log analyzer. Bring your own keys, bring your own model.",
+		Version:       version,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+	}
+	root.AddCommand(
+		charCmd("overview", "Parses per boss, all raids", false, false),
+		charCmd("compare", "One kill against the top players of the same class and spec", true, false),
+		charCmd("zone", "compare for every boss in a raid", false, true),
+		fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(),
+	)
+	if err := root.Execute(); err != nil {
+		var nd *app.ErrNoData
+		if errors.As(err, &nd) {
+			fmt.Fprintln(os.Stderr, nd.Msg)
+		} else {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+		}
+		os.Exit(1)
+	}
+}

@@ -1,0 +1,16 @@
+# Builds release zips for Linux, Windows and macOS. Dry run: goreleaser release --snapshot --clean
+# Not published anywhere yet: the public host is not chosen (see the KB plan go-rewrite.md).
+version: 2
+project_name: waow
+builds:
+  - main: ./cmd/waow
+    binary: waow
+    env: [CGO_ENABLED=0]
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+archives:
+  - formats: [zip]
+    files: [README.md, docs/*, skills/**/*]
+checksum:
+  name_template: checksums.txt

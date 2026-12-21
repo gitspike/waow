@@ -1,0 +1,42 @@
+---
+name: wow-coach
+description: Analyze World of Warcraft raid logs from Warcraft Logs with the waow tool. Compare a character with the top players of their spec, explain why a raid does not kill a boss, or coach live between pulls. Use when the user sends a Warcraft Logs link, a character name or a boss name, or asks about "my character", "our raid", a wipe, a parse or DPS. Works for retail, Classic, Fresh, Season of Discovery and WoW Forever.
+---
+
+# WoW coach
+
+The user chats. You run `waow`, read the output and explain it in plain words. Do not ask the user to run commands. If the MCP tools `waow_*` are available, use them instead of the shell.
+
+## Setup (once)
+1. Find the tool home: `WAOW_HOME`, else a folder with `profile.json` above the current directory.
+2. If there is none, run `waow init ~/waow --git`.
+3. The user makes an API client: https://www.warcraftlogs.com/api/clients/ (redirect URL `http://localhost`, not public). WoW Forever only: opt it in at https://forever.warcraftlogs.com/profile.
+4. The user puts `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` in `<home>/.env`. Never print, copy or commit these values.
+5. Fill `<home>/profile.json`: `flavor`, `region`, `server`, `guild`, `characters`. Use the key `main` for the user's main character.
+
+Run every command from the tool home: `cd <home> && waow ...`.
+
+## Commands
+| User asks | Run |
+|-----------|-----|
+| How does my character do on a boss? | `waow compare main --boss <Boss>` |
+| Every boss in a raid | `waow zone main --zone "<Raid>"` |
+| Parses per boss | `waow overview main` |
+| Why do we not kill the boss? (log link) | `waow fight <report link>` |
+| Coach me live tonight (live log link) | `waow watch <report link> --player main` in the background. Relay each block when it prints. |
+| API points left | `waow points` |
+
+Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
+
+## Budget
+- Each API client has a points budget per hour (1,000 on the clients we tested). Run `waow points` before a large run.
+- A fresh `compare` with 10 top players: about 100–120 points. A fresh `fight` with 5 kills: about 100 points. A `zone` run can use 250 or more.
+- Report data is cached with no expiry. A second run is almost free.
+- `watch` costs about 2 points per poll (90 s default), so about 80 points per hour.
+- Warcraft Logs web pages show a human check to automated browsers. Use the API only. Do not try to get around the check.
+
+## How to judge
+Read `docs/method.md` and the flavor's game notes (`waow flavors --notes <flavor>`) first. Short form: compare with top players and real kills, not guides. Give the easy fixes first.
+
+## Notes
+Write your explanation of a result to `<home>/notes/`: one file per guild boss (`notes/<guild>/<boss>.md`) or per character (`notes/<character>.md`). Add new findings to the existing file. Cite the report file and the log link. If the tool home uses git, commit the note.
