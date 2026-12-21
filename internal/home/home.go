@@ -5,9 +5,13 @@
 //	  .env           WCL_CLIENT_ID, WCL_CLIENT_SECRET (your own API keys)
 //	  profile.json   flavor, region, server, guild, characters (aliases such as "main")
 //	  cache/         API responses, one folder per Warcraft Logs site
-//	  reports/       Markdown reports written by the commands
-//	  notes/         analyses written by people or agents
-//	  flavors/       optional: your own flavor packs, or changes to the built-in ones
+//	  reports/       Markdown reports written by the commands (default place; --out writes elsewhere)
+//
+// Everything else is up to the user or their agent: scratch folders per analysis, notes, any
+// layout. The tool does not create or expect them. init gitignores .env, cache/, reports/ and
+// scratch/, so only what the user chooses to keep (for example notes) goes into git.
+//
+//	flavors/       optional: your own flavor packs, or changes to the built-in ones
 //
 // Lookup, first match wins: WAOW_HOME; the current directory or a parent of it that contains
 // profile.json; ~/waow.
@@ -45,13 +49,13 @@ type Profile struct {
 }
 
 type Home struct {
-	Path, Cache, Reports, Notes, Flavors, EnvFile, ProfileFile string
+	Path, Cache, Reports, Flavors, EnvFile, ProfileFile string
 }
 
 func New(path string) *Home {
 	return &Home{
 		Path: path, Cache: filepath.Join(path, "cache"), Reports: filepath.Join(path, "reports"),
-		Notes: filepath.Join(path, "notes"), Flavors: filepath.Join(path, "flavors"),
+		Flavors: filepath.Join(path, "flavors"),
 		EnvFile: filepath.Join(path, ".env"), ProfileFile: filepath.Join(path, Marker),
 	}
 }
@@ -135,6 +139,9 @@ func (h *Home) Env() map[string]string {
 	return env
 }
 
+// gitignore keeps secrets and everything the tool or a scratch session can make again out of git.
+const gitignore = ".env\ncache/\nreports/\nscratch/\n"
+
 const envTemplate = `# Your own Warcraft Logs API client: https://www.warcraftlogs.com/api/clients/
 # (redirect URL http://localhost, not public). Never share these values.
 WCL_CLIENT_ID=
@@ -149,7 +156,7 @@ var profileTemplate = Profile{
 // Init creates a tool home. Existing files are kept. It returns the names it created.
 func Init(path string, git bool) (*Home, []string, error) {
 	h := New(expand(path))
-	for _, d := range []string{h.Path, h.Cache, h.Reports, h.Notes} {
+	for _, d := range []string{h.Path, h.Cache, h.Reports} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, nil, err
 		}
@@ -171,7 +178,7 @@ func Init(path string, git bool) (*Home, []string, error) {
 	if git {
 		gi := filepath.Join(h.Path, ".gitignore")
 		if _, err := os.Stat(gi); os.IsNotExist(err) {
-			if err := os.WriteFile(gi, []byte(".env\ncache/\n"), 0o644); err != nil {
+			if err := os.WriteFile(gi, []byte(gitignore), 0o644); err != nil {
 				return nil, nil, err
 			}
 			made = append(made, ".gitignore")

@@ -38,5 +38,16 @@ Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
 ## How to judge
 Read `docs/method.md` and the flavor's game notes (`waow flavors --notes <flavor>`) first. Short form: compare with top players and real kills, not guides. Give the easy fixes first.
 
-## Notes
-Write your explanation of a result to `<home>/notes/`: one file per guild boss (`notes/<guild>/<boss>.md`) or per character (`notes/<character>.md`). Add new findings to the existing file. Cite the report file and the log link. If the tool home uses git, commit the note.
+## Working files
+The tool home has no fixed layout beyond what waow needs. Organize the rest to fit the analysis.
+
+| Folder | What | Git |
+|--------|------|-----|
+| `reports/` | waow's default report output | ignored |
+| `scratch/` | your working space. One folder per analysis thread, named to fit (for example `scratch/sonya-progression/`, `scratch/my-fury-rotation/`). Put reports there with `--out scratch/<thread>` (MCP: `out`), plus your own working notes. | ignored |
+| `notes/` (or any name the user prefers) | conclusions worth keeping across sessions | tracked |
+
+- Start a new scratch folder for a new question; reuse the folder when the user continues the same thread.
+- Keep conclusions short and move them to the kept notes only when they still matter next week.
+- Cite the log link in kept notes, not a report path: reports and scratch are local and can be deleted.
+- If the tool home uses git, commit kept notes. Never commit `.env`, `cache/`, `reports/` or `scratch/`.

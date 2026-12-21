@@ -30,6 +30,7 @@ go build -o waow ./cmd/waow
    ```
    - `~/waow/.env`: `WCL_CLIENT_ID=` and `WCL_CLIENT_SECRET=`. Keep them private.
    - `~/waow/profile.json`: your flavor, region, server and characters. Use the key `main` for your main character.
+   - Everything else in the tool home is yours to organize. `init` gitignores `.env`, `cache/`, `reports/` and `scratch/`, so only what you choose to keep (for example notes) goes into git.
 4. Run commands from the tool home, or set `WAOW_HOME=~/waow`.
 
 ## Commands
@@ -47,7 +48,7 @@ waow flavors                                      # known flavors and their site
 waow flavors --notes forever                      # game notes of one flavor
 waow mcp                                          # MCP server for any model
 ```
-Add `--json` to any analysis command for the result as JSON (schema name in the `schema` field, for example `waow.compare/1`).
+Add `--json` to any analysis command for the result as JSON (schema name in the `schema` field, for example `waow.compare/1`). Add `--out <folder>` (or `--out <file>.md`) to write the report somewhere other than `<tool home>/reports/`, for example a scratch folder for one analysis.
 
 The flavor comes from the log link, else `--flavor`, else the character or the default in `profile.json`. Narrow rankings with `--difficulty`, `--size` and `--partition` (for example retail Mythic, or a Classic phase).
 

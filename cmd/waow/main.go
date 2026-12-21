@@ -30,6 +30,7 @@ type common struct {
 	difficulty int
 	size       int
 	partition  int
+	out        string
 }
 
 func (c *common) add(cmd *cobra.Command) {
@@ -38,6 +39,7 @@ func (c *common) add(cmd *cobra.Command) {
 	cmd.Flags().IntVar(&c.difficulty, "difficulty", 0, "rankings: raid difficulty ID (for example retail Mythic = 5)")
 	cmd.Flags().IntVar(&c.size, "size", 0, "rankings: raid size (for example 10 or 25)")
 	cmd.Flags().IntVar(&c.partition, "partition", 0, "rankings: partition (phase) ID")
+	cmd.Flags().StringVar(&c.out, "out", "", "write the report to this folder, or to this file if it ends in .md (default: <tool home>/reports)")
 }
 
 func (c *common) filter() data.RankingFilter {
@@ -60,6 +62,7 @@ func (c *common) env(link, character string) (*app.Env, error) {
 		return nil, err
 	}
 	e.Log = func(format string, a ...any) { fmt.Fprintf(os.Stderr, format, a...) }
+	e.Out = c.out
 	return e, nil
 }
 

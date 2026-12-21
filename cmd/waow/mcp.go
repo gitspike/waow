@@ -35,6 +35,7 @@ type compareIn struct {
 	Region    string  `json:"region,omitempty" jsonschema:"EU, US, KR, TW or CN (default from profile.json)"`
 	Window    float64 `json:"window,omitempty" jsonschema:"prefer top kills within this share of the kill length (default 0.35)"`
 	Full      bool    `json:"full,omitempty" jsonschema:"return the whole JSON result, not only the summary"`
+	Out       string  `json:"out,omitempty" jsonschema:"write the report to this folder, or to this file if it ends in .md; for example a scratch folder of the current analysis (default: <tool home>/reports)"`
 	flavorIn
 }
 
@@ -43,6 +44,7 @@ type zoneIn struct {
 	Zone      string `json:"zone" jsonschema:"raid name"`
 	Top       int    `json:"top,omitempty" jsonschema:"how many top players to compare with (default 5)"`
 	Metric    string `json:"metric,omitempty" jsonschema:"dps (default) or hps"`
+	Out       string `json:"out,omitempty" jsonschema:"write the report to this folder, or to this file if it ends in .md; for example a scratch folder of the current analysis (default: <tool home>/reports)"`
 	flavorIn
 }
 
@@ -53,6 +55,7 @@ type fightIn struct {
 	Refs      int    `json:"refs,omitempty" jsonschema:"number of reference kills (default 5)"`
 	RefMetric string `json:"ref_metric,omitempty" jsonschema:"execution (cleanest kills, default) or speed (fastest kills)"`
 	Full      bool   `json:"full,omitempty" jsonschema:"return the whole JSON result, not only the summary"`
+	Out       string `json:"out,omitempty" jsonschema:"write the report to this folder, or to this file if it ends in .md; for example a scratch folder of the current analysis (default: <tool home>/reports)"`
 	flavorIn
 }
 
@@ -128,6 +131,7 @@ func newMCPServer() *mcp.Server {
 			if err != nil {
 				return errResult(err)
 			}
+			e.Out = in.Out
 			o := app.CompareOpts{Name: in.Character, Boss: in.Boss, Kill: in.Kill, Top: in.Top, Spec: in.Spec, Metric: in.Metric,
 				Server: in.Server, Region: in.Region, Window: in.Window}
 			if o.Kill == "" {
@@ -158,6 +162,7 @@ func newMCPServer() *mcp.Server {
 			if err != nil {
 				return errResult(err)
 			}
+			e.Out = in.Out
 			o := app.CompareOpts{Name: in.Character, Kill: "latest", Top: in.Top, Metric: in.Metric, Window: 0.35}
 			if o.Top == 0 {
 				o.Top = 5
@@ -182,6 +187,7 @@ func newMCPServer() *mcp.Server {
 			if err != nil {
 				return errResult(err)
 			}
+			e.Out = in.Out
 			o := app.FightOpts{Report: in.Report, Boss: in.Boss, Pull: in.Pull, Refs: in.Refs, RefMetric: in.RefMetric}
 			if o.Refs == 0 {
 				o.Refs = 5

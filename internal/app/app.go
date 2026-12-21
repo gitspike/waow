@@ -31,6 +31,10 @@ type Env struct {
 	C       *wcl.Client
 	Filter  data.RankingFilter
 	Log     func(format string, a ...any) // progress messages (stderr in the CLI)
+	// Out is where reports go: a folder, or a file ending in .md. Empty means <home>/reports.
+	// Relative paths are relative to the current directory.
+	Out   string
+	multi bool // several reports in one run (zone): a .md Out is treated as its folder
 }
 
 // Setup picks the flavor: the site of a log link, then flag, then the character's flavor in
@@ -89,10 +93,23 @@ func Slug(s string) string {
 }
 
 func (e *Env) writeReport(name, md string) (string, error) {
-	if err := os.MkdirAll(e.Home.Reports, 0o755); err != nil {
+	dir, file := e.Home.Reports, time.Now().Format("2006-01-02")+"_"+name+".md"
+	if e.Out != "" {
+		dir = e.Out
+		if strings.HasSuffix(strings.ToLower(e.Out), ".md") {
+			dir = filepath.Dir(e.Out)
+			if !e.multi {
+				file = filepath.Base(e.Out)
+			}
+		}
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	p := filepath.Join(e.Home.Reports, time.Now().Format("2006-01-02")+"_"+name+".md")
+	p, err := filepath.Abs(filepath.Join(dir, file))
+	if err != nil {
+		return "", err
+	}
 	return p, os.WriteFile(p, []byte(md), 0o644)
 }
 
@@ -373,7 +390,8 @@ func (e *Env) Zone(o CompareOpts, zone string) (*ZoneResult, error) {
 	out := &ZoneResult{Schema: schema("zone"), Zone: z.Name, Results: []*CompareResult{}, Missing: []string{}}
 	quiet := e.Log
 	e.Log = func(string, ...any) {}
-	defer func() { e.Log = quiet }()
+	e.multi = true
+	defer func() { e.Log, e.multi = quiet, false }()
 	for _, enc := range z.Encounters {
 		r, err := e.compareChar(c, enc, o)
 		if err != nil {
