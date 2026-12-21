@@ -1,6 +1,8 @@
 package data
 
 import (
+	"encoding/json"
+	"os"
 	"time"
 
 	"github.com/gitspike/waow/internal/wcl"
@@ -63,10 +65,34 @@ func outTypeOf(metric string) string {
 
 // playerInFight finds the fight and the player's ID in the report.
 func playerInFight(c *wcl.Client, code string, fightID int, name string) (Fight, int, error) {
+	// A finished kill does not change, so a saved report that has it needs no new read, also
+	// when the report is young and may still grow.
+	if meta, ok := savedMeta(c, code); ok {
+		if f, sid, err := findPlayer(meta, code, fightID, name); err == nil && f.Killed() {
+			return f, sid, nil
+		}
+	}
 	meta, err := ReportMetaOf(c, code, false)
 	if err != nil {
 		return Fight{}, 0, err
 	}
+	return findPlayer(meta, code, fightID, name)
+}
+
+func savedMeta(c *wcl.Client, code string) (ReportMeta, bool) {
+	var r struct {
+		ReportData struct {
+			Report ReportMeta `json:"report"`
+		} `json:"reportData"`
+	}
+	b, err := os.ReadFile(c.CachePath(qReportMeta, map[string]any{"c": code}))
+	if err != nil || json.Unmarshal(b, &r) != nil {
+		return ReportMeta{}, false
+	}
+	return r.ReportData.Report, true
+}
+
+func findPlayer(meta ReportMeta, code string, fightID int, name string) (Fight, int, error) {
 	fight, ok := meta.FightByID(fightID)
 	if !ok {
 		return Fight{}, 0, wcl.Errorf("Fight %d not in report %s", fightID, code)
