@@ -6,6 +6,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,12 +18,38 @@ import (
 
 	"github.com/gitspike/waow/internal/analysis"
 	"github.com/gitspike/waow/internal/app"
+	"github.com/gitspike/waow/internal/buildinfo"
 	"github.com/gitspike/waow/internal/data"
 	"github.com/gitspike/waow/internal/flavor"
 	"github.com/gitspike/waow/internal/home"
 )
 
+// version can be set with -ldflags "-X main.version=..."; otherwise it is read from the
+// build info Go records in the binary (internal/buildinfo).
 var version = "dev"
+
+func versionCmd() *cobra.Command {
+	var noCheck bool
+	cmd := &cobra.Command{
+		Use:   "version",
+		Short: "Print the version and check GitHub for a newer one",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, args []string) {
+			printVersion(noCheck || os.Getenv("WAOW_NO_UPDATE_CHECK") != "")
+		},
+	}
+	cmd.Flags().BoolVar(&noCheck, "no-check", false, "do not ask GitHub for a newer version")
+	return cmd
+}
+
+func printVersion(noCheck bool) {
+	in := buildinfo.Read(version)
+	fmt.Printf("waow %s\n", in)
+	if noCheck {
+		return
+	}
+	fmt.Println(buildinfo.Check(context.Background(), in, "main").Message(in, "main"))
+}
 
 type common struct {
 	flavor     string
@@ -374,10 +401,15 @@ func flavorsCmd() *cobra.Command {
 }
 
 func main() {
+	// --version runs the same as `waow version`, with the GitHub check.
+	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "-v") {
+		printVersion(os.Getenv("WAOW_NO_UPDATE_CHECK") != "")
+		return
+	}
 	root := &cobra.Command{
 		Use:           "waow",
 		Short:         "World of Warcraft raid log analyzer. Bring your own keys, bring your own model.",
-		Version:       version,
+		Version:       buildinfo.Read(version).String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -385,7 +417,7 @@ func main() {
 		charCmd("overview", "Parses per boss, all raids", false, false),
 		charCmd("compare", "One kill against the top players of the same class and spec", true, false),
 		charCmd("zone", "compare for every boss in a raid", false, true),
-		fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(),
+		fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
 	)
 	if err := root.Execute(); err != nil {
 		var nd *app.ErrNoData

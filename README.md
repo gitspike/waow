@@ -20,6 +20,7 @@ go install github.com/gitspike/waow/cmd/waow@latest
 # or, from a clone:
 go build -o waow ./cmd/waow
 ```
+`waow --version` (or `waow version`) prints the version and asks GitHub whether a newer one exists. Only the build's commit hash is sent to api.github.com. Skip the check with `waow version --no-check` or `WAOW_NO_UPDATE_CHECK=1`.
 
 ## Setup
 1. Make a Warcraft Logs API client at https://www.warcraftlogs.com/api/clients/ (redirect URL `http://localhost`, not public).

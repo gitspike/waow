@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/gitspike/waow/internal/app"
+	"github.com/gitspike/waow/internal/buildinfo"
 	"github.com/gitspike/waow/internal/data"
 	"github.com/gitspike/waow/internal/flavor"
 	"github.com/gitspike/waow/internal/home"
@@ -118,7 +119,7 @@ func mcpEnv(fl, link, character string) (*app.Env, error) {
 }
 
 func newMCPServer() *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "waow", Version: version}, &mcp.ServerOptions{
+	s := mcp.NewServer(&mcp.Implementation{Name: "waow", Version: buildinfo.Read(version).String()}, &mcp.ServerOptions{
 		Instructions: "waow analyzes World of Warcraft raid logs from Warcraft Logs with the user's own API keys. " +
 			"Judge players against top players of the same spec and pulls against real kills, not against guides. " +
 			"Give the easy fixes first: deaths and avoidable damage, missed cooldowns, rotation, then consumables. " +
