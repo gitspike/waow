@@ -3,6 +3,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -211,6 +212,8 @@ type CompareOpts struct {
 	Top                  int     // top players to compare with
 	Window               float64 // prefer top kills within this share of your kill length (0 = off)
 	Spec                 string
+	FullRefs             bool // read damage taken and deaths of the top players too (more points)
+	NewRefs              bool // pick the top players again, not the pinned ones
 }
 
 type CompareResult struct {
@@ -335,33 +338,47 @@ func (e *Env) compareChar(c data.Character, enc data.Encounter, o CompareOpts) (
 	if spec == "" {
 		spec = k.Spec
 	}
-	mePF, err := data.GetPlayerFight(e.C, k.Report.Code, k.Report.FightID, c.Name, o.Metric)
+	parse := 0.0
+	if k.RankPercent != nil {
+		parse = *k.RankPercent
+	}
+	return e.compareKill(c, enc, k.Report, spec, parse, o)
+}
+
+// compareKill compares one known kill. It needs only the name and class of the character.
+func (e *Env) compareKill(c data.Character, enc data.Encounter, kill data.ReportRef, spec string, parse float64, o CompareOpts) (*CompareResult, error) {
+	mePF, err := data.GetRaidPlayerFight(e.C, kill.Code, kill.FightID, c.Name, o.Metric)
 	if err != nil {
 		return nil, err
 	}
 	me := analysis.BuildProfile(mePF)
-	rankings, err := data.TopRankings(e.C, enc.ID, c.ClassName, spec, o.Metric, 1, e.Filter)
+	chosen, how, err := e.references(enc.ID, c.ClassName, spec, me.Duration, o, c.Name)
 	if err != nil {
 		return nil, err
 	}
-	chosen, how := selectTops(rankings, me.Duration, o.Top, o.Window, c.Name)
+	getRef := data.GetRefFight
+	if o.FullRefs {
+		getRef = data.GetPlayerFight
+	}
+	var read []data.CharacterRanking
 	res := &CompareResult{Schema: schema("compare"), Flavor: e.Flavor.Key, Character: c, Boss: enc}
 	var tops []analysis.Profile
 	for _, r := range chosen {
-		pf, err := data.GetPlayerFight(e.C, r.Report.Code, r.Report.FightID, r.Name, o.Metric)
+		pf, err := getRef(e.C, r.Report.Code, r.Report.FightID, r.Name, o.Metric)
+		if errors.Is(err, wcl.ErrRateLimit) {
+			return nil, err
+		}
 		if err != nil {
 			res.Skipped = append(res.Skipped, fmt.Sprintf("%s: %v", r.Name, err))
 			e.Log("  skipped %s: %v\n", r.Name, err)
 			continue
 		}
 		tops = append(tops, analysis.BuildProfile(pf))
+		read = append(read, r)
 	}
+	e.pinRefs(enc.ID, c.ClassName, spec, o, read)
 	if len(tops) == 0 {
 		return nil, &ErrNoData{fmt.Sprintf("%s: no top player data available", enc.Name)}
-	}
-	parse := 0.0
-	if k.RankPercent != nil {
-		parse = *k.RankPercent
 	}
 	res.Context = render.CompareContext{Spec: spec, ClassName: c.ClassName, Metric: o.Metric, Selection: how, Parse: data.RoundInt(parse)}
 	res.Comparison = analysis.Compare(me, tops, e.Words())

@@ -50,15 +50,18 @@ type BuffRow struct {
 
 // Comparison is one player against the top players of the same class and spec.
 type Comparison struct {
-	Me        Profile     `json:"me"`
-	N         int         `json:"n"`
-	Tops      []TopRef    `json:"tops"`
-	Amount    Dist        `json:"amount"`
-	Duration  Dist        `json:"duration"`
-	Active    Dist        `json:"active"`
-	TakenPS   Dist        `json:"taken_ps"`
-	Ilvl      Dist        `json:"ilvl"`
-	DeathsPct float64     `json:"deaths_pct"`
+	Me        Profile  `json:"me"`
+	N         int      `json:"n"`
+	Tops      []TopRef `json:"tops"`
+	Amount    Dist     `json:"amount"`
+	Duration  Dist     `json:"duration"`
+	Active    Dist     `json:"active"`
+	TakenPS   Dist     `json:"taken_ps"`
+	Ilvl      Dist     `json:"ilvl"`
+	DeathsPct float64  `json:"deaths_pct"`
+	// NDefense is the number of top players with damage taken and deaths. TakenPS and DeathsPct
+	// use only these; 0 means they are unknown.
+	NDefense  int         `json:"n_defense"`
 	Sources   []SourceRow `json:"sources"`
 	Rotation  []CastRow   `json:"rotation"`
 	Cooldowns []CastRow   `json:"cooldowns"`
@@ -99,7 +102,14 @@ func Compare(me Profile, tops []Profile, words BuffWordSet) Comparison {
 	res.Amount = dist(collect(tops, func(t Profile) float64 { return t.Amount }))
 	res.Duration = dist(collect(tops, func(t Profile) float64 { return t.Duration }))
 	res.Active = dist(collect(tops, func(t Profile) float64 { return t.ActivePct }))
-	res.TakenPS = dist(collect(tops, func(t Profile) float64 { return t.TakenPS }))
+	var full []Profile
+	for _, t := range tops {
+		if !t.Partial {
+			full = append(full, t)
+		}
+	}
+	res.NDefense = len(full)
+	res.TakenPS = dist(collect(full, func(t Profile) float64 { return t.TakenPS }))
 	res.Ilvl = dist(collect(tops, func(t Profile) float64 {
 		if t.Ilvl == nil {
 			return 0
@@ -107,13 +117,13 @@ func Compare(me Profile, tops []Profile, words BuffWordSet) Comparison {
 		return *t.Ilvl
 	}))
 	died := 0
-	for _, t := range tops {
+	for _, t := range full {
 		if len(t.Deaths) > 0 {
 			died++
 		}
 	}
-	if n > 0 {
-		res.DeathsPct = float64(died) / float64(n)
+	if len(full) > 0 {
+		res.DeathsPct = float64(died) / float64(len(full))
 	}
 
 	// damage sources
@@ -312,7 +322,11 @@ func compareFindings(res Comparison) []Finding {
 		for _, d := range me.Deaths {
 			ts = append(ts, FmtS(float64(d)))
 		}
-		add(9, "death", "Died", fmt.Sprintf("**Died** at %s (%.0f%% of top players died in their kills).", strings.Join(ts, ", "), res.DeathsPct*100))
+		text := fmt.Sprintf("**Died** at %s.", strings.Join(ts, ", "))
+		if res.NDefense > 0 {
+			text = fmt.Sprintf("**Died** at %s (%.0f%% of top players died in their kills).", strings.Join(ts, ", "), res.DeathsPct*100)
+		}
+		add(9, "death", "Died", text)
 	}
 	if tk := res.TakenPS.Median; tk != 0 && me.TakenPS > 1.5*tk {
 		type kv struct {

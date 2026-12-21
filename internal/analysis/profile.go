@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"regexp"
 	"sort"
 	"strconv"
 
@@ -32,8 +33,14 @@ type Profile struct {
 	Buffs       map[string]float64     `json:"buffs"`    // uptime %
 	TakenPS     float64                `json:"taken_ps"`
 	TakenBy     map[string]float64     `json:"taken_by"`
-	Deaths      []int                  `json:"deaths"` // seconds into the fight
+	Deaths      []int                  `json:"deaths"`            // seconds into the fight
+	Partial     bool                   `json:"partial,omitempty"` // damage taken and deaths were not read
 }
+
+// Some logs add the rank to the spell name ("Cleave (Rank 5)"), others do not.
+var rankRe = regexp.MustCompile(` \(Rank \d+\)$`)
+
+func abilityName(s string) string { return rankRe.ReplaceAllString(s, "") }
 
 func BuildProfile(raw *data.PlayerFight) Profile {
 	f := raw.Fight
@@ -42,7 +49,7 @@ func BuildProfile(raw *data.PlayerFight) Profile {
 	sid, name := raw.SourceID, raw.Name
 	abNames := map[int]string{}
 	for _, a := range t.MasterData.Abilities {
-		abNames[a.GameID] = a.Name
+		abNames[a.GameID] = abilityName(a.Name)
 	}
 
 	var meAll *data.Entry
@@ -74,11 +81,12 @@ func BuildProfile(raw *data.PlayerFight) Profile {
 	abil := map[string]*acc{}
 	var order []string
 	for _, e := range t.Mine.Data.Entries {
-		a, ok := abil[e.Name]
+		n := abilityName(e.Name)
+		a, ok := abil[n]
 		if !ok {
 			a = &acc{}
-			abil[e.Name] = a
-			order = append(order, e.Name)
+			abil[n] = a
+			order = append(order, n)
 		}
 		a.amount += e.Total
 		a.hits += e.HitCount
@@ -103,7 +111,7 @@ func BuildProfile(raw *data.PlayerFight) Profile {
 
 	casts := map[string]int{}
 	for _, e := range t.Casts.Data.Entries {
-		casts[e.Name] += int(e.Total)
+		casts[abilityName(e.Name)] += int(e.Total)
 	}
 	cpm := map[string]float64{}
 	for n, c := range casts {
@@ -128,8 +136,9 @@ func BuildProfile(raw *data.PlayerFight) Profile {
 	buffs := map[string]float64{}
 	for _, a := range t.Buffs.Data.Auras {
 		v := 100 * a.TotalUptime / tt
-		if old, ok := buffs[a.Name]; !ok || v > old {
-			buffs[a.Name] = v
+		n := abilityName(a.Name)
+		if old, ok := buffs[n]; !ok || v > old {
+			buffs[n] = v
 		}
 	}
 
@@ -154,6 +163,6 @@ func BuildProfile(raw *data.PlayerFight) Profile {
 		Duration: dur, Amount: total / dur, ActivePct: activePct, Ilvl: ilvl,
 		RaidRank: raidRank, RaidPlayers: len(players),
 		Abilities: abilities, CPM: cpm, Casts: casts, Timeline: timeline,
-		Buffs: buffs, TakenPS: taken / dur, TakenBy: takenBy, Deaths: deaths,
+		Buffs: buffs, TakenPS: taken / dur, TakenBy: takenBy, Deaths: deaths, Partial: raw.Partial,
 	}
 }

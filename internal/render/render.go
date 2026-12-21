@@ -60,7 +60,11 @@ func Compare(res analysis.Comparison, ctx CompareContext, fl *flavor.Flavor) str
 		add("| Item level | %.1f | %.1f | %.1f–%.1f |", *me.Ilvl, res.Ilvl.Median, res.Ilvl.P25, res.Ilvl.P75)
 	}
 	add("| Active time | %s | %s | %s–%s |", pct(me.ActivePct), pct(res.Active.Median), pct(res.Active.P25), pct(res.Active.P75))
-	add("| Damage taken /s | %.0f | %.0f | %.0f–%.0f |", me.TakenPS, res.TakenPS.Median, res.TakenPS.P25, res.TakenPS.P75)
+	if res.NDefense > 0 {
+		add("| Damage taken /s | %.0f | %.0f | %.0f–%.0f |", me.TakenPS, res.TakenPS.Median, res.TakenPS.P25, res.TakenPS.P75)
+	} else {
+		add("| Damage taken /s | %.0f | not read | (use `--full-refs`) |", me.TakenPS)
+	}
 	add("")
 	add("You did **%.0f%%** of the top median %s.", 100*me.Amount/a.Median, unit)
 	add("")

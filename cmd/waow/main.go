@@ -190,6 +190,7 @@ func charCmd(use, short string, needBoss, needZone bool) *cobra.Command {
 		f.IntVar(&o.Top, "top", 10, "how many top players to compare with")
 		f.Float64Var(&o.Window, "window", 0.35, "prefer top kills within this share of your kill length (0 = off)")
 		f.StringVar(&o.Spec, "spec", "", "override spec name (default: spec of your kill)")
+		addRefFlags(cmd, &o)
 	}
 	if needBoss {
 		f.StringVar(&o.Boss, "boss", "", "boss name (part of the name is enough)")
@@ -200,6 +201,77 @@ func charCmd(use, short string, needBoss, needZone bool) *cobra.Command {
 		cmd.MarkFlagRequired("zone")
 	}
 	return cmd
+}
+
+func addRefFlags(cmd *cobra.Command, o *app.CompareOpts) {
+	cmd.Flags().BoolVar(&o.FullRefs, "full-refs", false, "also read damage taken and deaths of the top players (more points)")
+	cmd.Flags().BoolVar(&o.NewRefs, "new-refs", false, "pick the top players again; by default the same kills are used for 3 weeks")
+}
+
+func rosterCmd() *cobra.Command {
+	var c common
+	var o app.RosterOpts
+	cmd := &cobra.Command{
+		Use:   "roster <report link or code>",
+		Short: "Parses of every raider on every kill, and compare for the worst ones inside the points budget",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			o.Report = args[0]
+			e, err := c.env(o.Report, "")
+			if err != nil {
+				return err
+			}
+			r, err := e.Roster(o)
+			if r == nil {
+				return err
+			}
+			if c.json {
+				printJSON(r)
+			} else {
+				printRoster(r, o)
+			}
+			footer(e, c.json)
+			return err
+		},
+	}
+	c.add(cmd)
+	f := cmd.Flags()
+	f.StringSliceVar(&o.Players, "player", nil, "only these raiders, comma separated; part of the name is enough (default: all but tanks)")
+	f.StringVar(&o.Boss, "boss", "", "only this boss")
+	f.IntVar(&o.Worst, "worst", 3, "bosses per player, lowest parse first (0 = all kills)")
+	f.IntVar(&o.Top, "top", 3, "how many top players to compare with")
+	f.Float64Var(&o.Window, "window", 0.35, "prefer top kills within this share of the kill length (0 = off)")
+	f.BoolVar(&o.Run, "run", false, "run the comparisons (default: show the plan and its points)")
+	f.Float64Var(&o.Reserve, "reserve", 150, "points to leave for follow-up questions each hour")
+	f.BoolVar(&o.Wait, "wait", false, "with --run: wait for the hourly reset when the budget is used")
+	addRefFlags(cmd, &o.CompareOpts)
+	return cmd
+}
+
+func printRoster(r *app.RosterResult, o app.RosterOpts) {
+	fmt.Printf("Parses per kill, lowest average first (T = tank; healers by HPS)\n\n%s", app.RosterTable(r))
+	if !o.Run {
+		fmt.Printf("\nPlan: %d comparisons, about %.0f points. Players of one spec are together: they share the top players.\n", len(r.Plan), r.Estimated)
+		for _, j := range r.Plan {
+			p := "-"
+			if j.Percent != nil {
+				p = fmt.Sprintf("%.0f", *j.Percent)
+			}
+			fmt.Printf("  %-22s %-14s %-28s parse %3s  ~%.0f points\n", j.Player, j.Spec, j.Boss, p, j.Points)
+		}
+		fmt.Println("Add --run to run it.")
+		return
+	}
+	for _, x := range r.Results {
+		fmt.Printf("\n%s", x.Comparison.Me.Name)
+		printSummary(x)
+	}
+	for _, f := range r.Failed {
+		fmt.Printf("  failed: %s\n", f)
+	}
+	if r.Left > 0 {
+		fmt.Printf("\n%d comparisons left. Run the same command after the reset: finished ones come from the cache.\n", r.Left)
+	}
 }
 
 func printOverview(r app.OverviewResult) {
@@ -417,7 +489,7 @@ func main() {
 		charCmd("overview", "Parses per boss, all raids", false, false),
 		charCmd("compare", "One kill against the top players of the same class and spec", true, false),
 		charCmd("zone", "compare for every boss in a raid", false, true),
-		fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
+		rosterCmd(), fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
 	)
 	if err := root.Execute(); err != nil {
 		var nd *app.ErrNoData
