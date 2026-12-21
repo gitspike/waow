@@ -72,6 +72,12 @@ go vet ./...
 ```
 Layout: `cmd/waow` (CLI, MCP), `internal/wcl` (API client, cache), `internal/data` (queries), `internal/analysis` (profiles, findings, fight, watch), `internal/render` (Markdown), `internal/app` (jobs shared by CLI and MCP), `internal/home`, `internal/flavor`, `flavors/`.
 
+## About this project
+- **Built with AI.** Most of the code and docs were written with an AI coding assistant (Claude Code), under human direction and review. Treat it like any other code you did not write: read it before you rely on it.
+- **A hobby project.** It is worked on in spare time, when there is time. There is no guarantee of support, fixes, releases or answers to issues.
+- **Contributions.** Pull requests and issues are welcome, but they may not be reviewed or merged.
+- **Forks welcome.** The license is MIT. Fork it, change it and make it your own.
+
 ## License
 MIT. See `LICENSE`. The binary contains code from other projects; their licenses are in `THIRD_PARTY_NOTICES.md` (regenerate with `scripts/notices.sh` after a dependency change).
 
