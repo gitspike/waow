@@ -11,6 +11,6 @@ builds:
     ldflags: ["-s -w -X main.version={{.Version}}"]
 archives:
   - formats: [zip]
-    files: [README.md, docs/*, skills/**/*]
+    files: [LICENSE, README.md, docs/*, skills/**/*]
 checksum:
   name_template: checksums.txt

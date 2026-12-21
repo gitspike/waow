@@ -71,3 +71,8 @@ go test ./...
 go vet ./...
 ```
 Layout: `cmd/waow` (CLI, MCP), `internal/wcl` (API client, cache), `internal/data` (queries), `internal/analysis` (profiles, findings, fight, watch), `internal/render` (Markdown), `internal/app` (jobs shared by CLI and MCP), `internal/home`, `internal/flavor`, `flavors/`.
+
+## License
+MIT. See `LICENSE`. Release binaries include the licenses of the Go modules they contain.
+
+waow is not made by or affiliated with Warcraft Logs or Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.
