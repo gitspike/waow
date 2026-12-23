@@ -134,6 +134,15 @@ func (e *Env) FetchReplay(code string, fight int, refresh bool) (*data.ReplayFil
 	return r, err
 }
 
+// ReplayModel gives a pull as units, casts and moments, and fetches it if it is not saved.
+func (e *Env) ReplayModel(code string, fight int) (*analysis.Replay, error) {
+	f, err := e.FetchReplay(code, fight, false)
+	if err != nil {
+		return nil, err
+	}
+	return buildReplay(f), nil
+}
+
 func buildReplay(f *data.ReplayFile) *analysis.Replay {
 	r := analysis.BuildReplay(f.Meta.Code, f.Meta.Fight, f.Info, f.Events)
 	r.Host = f.Meta.Host

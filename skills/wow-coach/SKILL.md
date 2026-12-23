@@ -23,7 +23,10 @@ Run every command from the tool home: `cd <home> && waow ...`.
 | Every boss in a raid | `waow zone main --zone "<Raid>"` |
 | Review the whole raid, or "who can improve most?" (log link) | `waow roster <report link>` for the plan, then add `--run` |
 | Parses per boss | `waow overview main` |
-| Why do we not kill the boss? (log link) | `waow fight <report link>` |
+| Why did we wipe? Who dies, and to what? (log link) | `waow deaths <report link> --boss <Boss>` (MCP: `waow_deaths`) |
+| Why did I die? | the same, then the deaths of that player (MCP: `player`) |
+| Why do we not kill the boss? (log link) | `waow deaths` first, then `waow fight <report link>` for damage, healing and pace against real kills |
+| Show me the fight, or that moment | MCP `waow_replay` gives a link to a map that plays. Without MCP: `waow replay CODE:FIGHTID` writes an HTML file |
 | Coach me live tonight (live log link) | `waow watch <report link> --player main` in the background. Relay each block when it prints. |
 | API points left | `waow points` |
 
@@ -31,6 +34,7 @@ Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
 
 ## Budget
 - Each API client has a points budget per hour (1,000 on the clients we tested). Run `waow points` before a large run.
+- `deaths` and `replay`: about 6 points for each pull that is not saved yet. A saved pull costs nothing.
 - A fresh `compare`: about 25 points with 3 top players, 60–70 with 10. A fresh `fight` with 5 kills: about 100 points. A `zone` run can use 250 or more.
 - Whole raid: run `waow roster` without `--run` first (about 60 points for 13 kills). It shows the parses and the points of the plan. With `--run` it leaves 150 points for follow-up questions. Run it again after the hourly reset for the rest, or use `--wait` in the background.
 - One player in depth: 2 or 3 weak bosses with `--top 10` tell more than all bosses with 3.
@@ -42,6 +46,13 @@ Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
 Read `docs/method.md` and the flavor's game notes (`waow flavors --notes <flavor>`) first. Short form: compare with top players and real kills, not guides. Give the easy fixes first.
 
 **No assumptions.** Back every claim with numbers from the logs: the value, what it is compared with, and the kill. If the log cannot show something (a cause, an intent, a talent, a game rule), say so and name the data that would settle it. Check a surprising result against a second data source before you report it.
+
+## Deaths
+- Start with what comes back over the pulls, then the first death of a pull. Later deaths are often only the result of the first.
+- Name the moment, the numbers and the health after each hit. Give the `watch` link of each death you talk about, so the user can see it.
+- "Probably ready" is an estimate from the time between two uses in these pulls. Say so. Ask the player before you call it a mistake.
+- "Within 40 yd" is distance only: line of sight is not in the log. A healer with an unfinished cast and no target can have been healing the player.
+- A difference between the wipes and the kill, such as another tank on a boss, is not proof of a cause. Say what changed, and what else changed.
 
 ## Working files
 The tool home has no fixed layout beyond what waow needs. Organize the rest to fit the analysis.

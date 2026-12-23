@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"runtime"
@@ -409,7 +408,7 @@ func replayCmd() *cobra.Command {
 	f.StringVar(&c.out, "out", "", "write to this folder, or to this file if it ends in .html (default: <tool home>/reports)")
 	f.IntVar(&fight, "fight", 0, "fight ID (default: from the link)")
 	f.BoolVar(&refresh, "refresh", false, "read the pull from Warcraft Logs again, also if it is saved")
-	f.IntVar(&port, "port", 8737, "port of the local page")
+	f.IntVar(&port, "port", replayPort, "port of the local page")
 	f.BoolVar(&noOpen, "no-open", false, "do not open the local page in the browser")
 	return cmd
 }
@@ -420,15 +419,12 @@ func serveReplays(c *common, port int, noOpen bool) error {
 	if err != nil {
 		return fmt.Errorf("%w (is the page already open? Or give another --port)", err)
 	}
-	h := home.Find()
-	lib := &app.Library{Home: h, Open: func(link string) (*app.Env, error) { return c.env(link, "") }}
 	url := "http://" + ln.Addr().String()
-	fmt.Printf("Replays: %s\n  saved pulls: %s\n  Ctrl+C to stop\n", url, h.Replays)
+	fmt.Printf("Replays: %s\n  saved pulls: %s\n  Ctrl+C to stop\n", url, home.Find().Replays)
 	if !noOpen {
 		openBrowser(url)
 	}
-	srv := &http.Server{Handler: lib.Handler(), ReadHeaderTimeout: 5 * time.Second}
-	return srv.Serve(ln)
+	return newReplayServer(func(link string) (*app.Env, error) { return c.env(link, "") }).Serve(ln)
 }
 
 func openBrowser(url string) {

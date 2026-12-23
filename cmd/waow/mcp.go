@@ -137,6 +137,7 @@ func newMCPServer() *mcp.Server {
 			"If the log cannot show something, such as a cause, an intent, a talent or a game rule, say so and name the data that would settle it. " +
 			"Check a surprising result against a second data source before you report it. " +
 			"Judge players against top players of the same spec and pulls against real kills, not against guides. " +
+			"For a wipe or a death, use waow_deaths and give the user the watch links of the moments you name. " +
 			"Give the easy fixes first: deaths and avoidable damage, missed cooldowns, rotation, then consumables. " +
 			"Read the flavor's game notes (waow_flavor_notes) before giving class advice. Mind the API budget (waow_points).",
 	})
@@ -323,6 +324,8 @@ func newMCPServer() *mcp.Server {
 			}
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: f.Notes}}}, nil, nil
 		})
+
+	addReplayTools(s, replayPort)
 	return s
 }
 
