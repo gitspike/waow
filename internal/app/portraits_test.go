@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gitspike/waow/internal/analysis"
+	"github.com/gitspike/waow/internal/data"
 )
 
 func TestPortraitPaths(t *testing.T) {
@@ -16,5 +17,19 @@ func TestPortraitPaths(t *testing.T) {
 	council := &analysis.Replay{Units: []analysis.ReplayUnit{{Name: "A", Kind: "boss"}, {Name: "B", Kind: "boss"}}}
 	if got, want := portraitPaths(council, 7, icons, nil), map[string]string{"A": "abilities/a.jpg", "B": "abilities/b.jpg"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("council: %v", got)
+	}
+}
+
+func TestRankedGuild(t *testing.T) {
+	k := make([]data.FightRanking, 2)
+	k[0].Report = data.ReportRef{Code: "A", FightID: 1} // a kill without a guild
+	k[1].Report = data.ReportRef{Code: "A", FightID: 2}
+	k[1].Guild = &struct {
+		Name string `json:"name"`
+	}{"G"}
+	for fight, want := range map[int]string{1: "", 2: "G", 3: ""} {
+		if got := rankedGuild(k, "A", fight); got != want {
+			t.Errorf("fight %d: %q", fight, got)
+		}
 	}
 }

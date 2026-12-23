@@ -11,6 +11,7 @@ type PullSummary struct {
 	Code      string      `json:"code"`
 	FightID   int         `json:"fight"`
 	Title     string      `json:"title"`
+	Guild     string      `json:"guild"`
 	Duration  int64       `json:"duration"`
 	Kill      bool        `json:"kill"`
 	BossPct   *float64    `json:"bossPct"`

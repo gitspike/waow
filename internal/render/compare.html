@@ -33,14 +33,14 @@ const result=s=>s.kill?'kill':'wipe'+(s.bossPct!=null?` at ${s.bossPct.toFixed(0
 
 // ---- numbers
 const share=s=>s.bossDmg+s.addDmg?Math.round(100*s.addDmg/(s.bossDmg+s.addDmg)):0;
-const rows=[['Report',s=>s.title||s.code],['Length',s=>mmss(s.duration)+', '+result(s)],['Tanks / healers / damage dealers',s=>`${s.tanks} / ${s.healers} / ${s.dps}`],['Damage to bosses per second',s=>k(s.bossDmg)],
+const rows=[['Guild',s=>s.guild||'not known'],['Name of the raid night',s=>s.title||s.code],['Length',s=>mmss(s.duration)+', '+result(s)],['Tanks / healers / damage dealers',s=>`${s.tanks} / ${s.healers} / ${s.dps}`],['Damage to bosses per second',s=>k(s.bossDmg)],
  ['Damage to adds per second',s=>`${k(s.addDmg)} (${share(s)}% of all damage)`],['Adds',s=>s.adds?`${s.adds}, alive for ${s.addLife} s on average`:'none'],['Adds on players who are not tanks',s=>k(s.looseAdds)+' damage per second'],
  ['Damage taken per second',s=>k(s.taken)],['Healing per second',s=>k(s.healing)],['Deaths',s=>''+s.deaths],['Interrupts',s=>''+s.kicks],['Bosses furthest apart',s=>s.spread==null?'one boss':`${s.spread} yd (median)`],
  ...[...new Set(S.flatMap(s=>s.heldBy.map(h=>h.boss)))].map(b=>[b+' hits',s=>{const h=s.heldBy.find(h=>h.boss==b);return h?`${h.player} (${h.pct}% of swings)`:'too few swings'}])];
-$('table').append(el('tr','',el('th','',''),...S.map((s,i)=>el('th','',i?'Right':'Left'))),...rows.map(([n,f])=>el('tr','',el('th','',n),...S.map(s=>el('td','',f(s))))));
+$('table').append(el('tr','',el('th','',''),...S.map((s,i)=>el('th','',s.guild||(i?'Right':'Left')))),...rows.map(([n,f])=>el('tr','',el('th','',n),...S.map(s=>el('td','',f(s))))));
 
 // ---- the two replays: each is a whole replay page that takes orders from this one
-const heads=[],frames=S.map((s,i)=>{const t=el('b'),h=el('span'),f=el('iframe'),p=el('p','',(s.title||s.code)+', fight '+s.fight,t,h);f.title=i?'Right pull':'Left pull';
+const heads=[],frames=S.map((s,i)=>{const t=el('b'),h=el('span'),f=el('iframe'),p=el('p','',(s.guild||s.title||s.code)+', fight '+s.fight,t,h);f.title=i?'Right pull':'Left pull';
   if(http){const a=el('a','','Open alone');a.href=`/replay/${s.code}/${s.fight}`;p.append(a)}heads.push({t,h});$('maps').append(el('div','side',p,f));return f});
 const send=(i,m)=>frames[i].contentWindow?.postMessage({waow:1,...m},'*');
 const ready=[false,false];let view=null;

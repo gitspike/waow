@@ -33,7 +33,7 @@ async function job(f){if(busy)return;busy=true;$('go').disabled=true;try{await f
 async function saved(){
   const list=await api('/api/replays'),by=new Map();for(const m of list){if(!by.has(m.code))by.set(m.code,[]);by.get(m.code).push(m)}
   const out=[];for(const ms of by.values()){
-    out.push(el('h2','',ms[0].title||ms[0].code,el('small','',new Date(ms[0].start).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))));
+    out.push(el('h2','',[ms.find(m=>m.guild)?.guild,ms[0].title||ms[0].code].filter(Boolean).join(': '),el('small','',new Date(ms[0].start).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))));
     const names=[...new Set(ms.map(m=>m.fight.name))];const line=el('p','links','Death review: ');names.forEach((n,i)=>{const a=el('a','',n);a.href=`/deaths/${ms[0].code}?boss=${encodeURIComponent(n)}`;line.append(i?', ':'',a)});out.push(line);
     for(const m of ms.sort((a,b)=>a.fight.id-b.fight.id)){const a=el('a','pull',el('span','',mmss(m.fight.endTime-m.fight.startTime)),el('span','',m.fight.name+' ',el('em','',result(m.fight.kill,m.fight.bossPercentage))),el('em','','fight '+m.fight.id));a.href=`/replay/${m.code}/${m.fight.id}`;colour(a,m.fight.kill);out.push(a)}}
   $('saved').replaceChildren(...out.length?out:[el('p','','No saved pulls yet. Paste a link above to fetch the first one.')]);

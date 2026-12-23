@@ -29,7 +29,12 @@ func ComparePage(h *home.Home, open func(link string) (*Env, error), files [2]*d
 		r[i].Floor = floor
 		addPortraits(open, f, r[i])
 		s[i] = analysis.Summary(r[i])
-		s[i].Title = f.Meta.Title
+		s[i].Title, s[i].Guild = f.Meta.Title, f.Meta.Guild
+		if s[i].Guild == "" && open != nil {
+			if e, err := open("https://" + f.Meta.Host + "/reports/" + f.Meta.Code); err == nil {
+				s[i].Guild = e.guildOf(f.Meta)
+			}
+		}
 	}
 	page, err := render.ComparePulls(r, s)
 	return page, s, err
@@ -62,6 +67,27 @@ func WriteCompare(h *home.Home, open func(link string) (*Env, error), out string
 // TopKills gives the fastest ranked kills of the boss of a pull.
 func (e *Env) TopKills(encounter, n int) ([]data.FightRanking, error) {
 	return data.ReferenceKills(e.C, encounter, "speed", n, e.Filter)
+}
+
+// guildOf finds the guild of a pull: from the report, or for a personal log from the ranked kills.
+func (e *Env) guildOf(m data.ReplayMeta) string {
+	if g, err := data.ReportGuild(e.C, m.Code); err == nil && g != "" {
+		return g
+	}
+	if !m.Fight.Killed() {
+		return ""
+	}
+	kills, _ := e.TopKills(m.Fight.EncounterID, 100)
+	return rankedGuild(kills, m.Code, m.Fight.ID)
+}
+
+func rankedGuild(kills []data.FightRanking, code string, fight int) string {
+	for _, k := range kills {
+		if k.Report.Code == code && k.Report.FightID == fight && k.Guild != nil {
+			return k.Guild.Name
+		}
+	}
+	return ""
 }
 
 // ParseWith reads what to compare with: a pull, or "top" or "top3" for a ranked kill (from 1).
