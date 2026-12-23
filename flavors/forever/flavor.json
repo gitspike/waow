@@ -23,5 +23,9 @@
       "mol'dar",
       "slip'kik"
     ]
+  },
+  "enemy_icons": {
+    "Treant": "ability_druid_forceofnature",
+    "Silken Tomb": "inv_misc_web_01"
   }
 }
