@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two pulls</title>
+<style>
+:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--heal:#6fdc9a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:10px 16px}h1{font-size:20px;margin:0}a{color:var(--ink)}
+details{border-block:1px solid var(--line);background:var(--side)}summary{cursor:pointer;padding:7px 16px;font-weight:600}.wrap{max-height:42vh;overflow:auto;padding:0 16px 10px}
+table{border-collapse:collapse;width:100%;max-width:900px}td,th{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:600}td+td{font-variant-numeric:tabular-nums}
+#maps{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);overflow:hidden}.side{display:grid;grid-template-rows:auto minmax(0,1fr);border-right:1px solid var(--line)}.side p{margin:0;padding:7px 12px;background:var(--side);display:flex;gap:4px 14px;flex-wrap:wrap}.side b{font-variant-numeric:tabular-nums}.side span{color:var(--dim)}.side a{margin-left:auto}
+iframe{width:100%;height:100%;border:0;display:block}
+footer{border-top:1px solid var(--line);padding:10px 16px 12px}input[type=range]{width:100%;accent-color:#eef2f0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:4px}button,select{background:#2b3538;color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit;padding:6px 12px;cursor:pointer}#play{min-width:74px;font-weight:600}
+label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+@media(max-width:760px){#maps{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+</style></head><body>
+<header><a id="home" href="/" hidden>All replays</a><h1 id="title"></h1></header>
+<details id="facts"><summary>Numbers of both pulls</summary><div class="wrap"><table id="table"></table></div></details>
+<div id="maps"></div>
+<footer><input type="range" id="bar" min="0" step="50" aria-label="Time">
+<div class="ctl"><button id="play">Play</button>
+<select id="speed" aria-label="Speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+<select id="sync" aria-label="Keep together"><option value="time">Same time</option><option value="health">Same boss health</option></select>
+<button id="fit">Fit maps</button>
+<label><input type="checkbox" id="names" checked>Names</label><label><input type="checkbox" id="spells" checked>Spells</label><label><input type="checkbox" id="aggro" checked>Enemy targets</label><label><input type="checkbox" id="trails" checked>Trails</label><label><input type="checkbox" id="floor" checked>Floor</label><label><input type="checkbox" id="areas">Player areas</label></div></footer>
+<script type="application/json" id="data">/*DATA*/</script><script>{
+const D=JSON.parse(document.getElementById('data').textContent),S=D.pulls,$=id=>document.getElementById(id);
+function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
+const mmss=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0'),k=n=>n>=1000?(n/1000).toFixed(1)+'k':''+n;
+const http=location.protocol.startsWith('http');$('home').hidden=!http;$('title').textContent=S[0].boss+': two pulls';document.title=S[0].boss+', two pulls';
+const result=s=>s.kill?'kill':'wipe'+(s.bossPct!=null?` at ${s.bossPct.toFixed(0)}%`:'');
+
+// ---- numbers
+const share=s=>s.bossDmg+s.addDmg?Math.round(100*s.addDmg/(s.bossDmg+s.addDmg)):0;
+const rows=[['Guild',s=>s.guild||'not known'],['Name of the raid night',s=>s.title||s.code],['Length',s=>mmss(s.duration)+', '+result(s)],['Tanks / healers / damage dealers',s=>`${s.tanks} / ${s.healers} / ${s.dps}`],['Damage to bosses per second',s=>k(s.bossDmg)],
+ ['Damage to adds per second',s=>`${k(s.addDmg)} (${share(s)}% of all damage)`],['Adds',s=>s.adds?`${s.adds}, alive for ${s.addLife} s on average`:'none'],['Adds on players who are not tanks',s=>k(s.looseAdds)+' damage per second'],
+ ['Damage taken per second',s=>k(s.taken)],['Healing per second',s=>k(s.healing)],['Deaths',s=>''+s.deaths],['Interrupts',s=>''+s.kicks],['Bosses furthest apart',s=>s.spread==null?'one boss':`${s.spread} yd (median)`],
+ ...[...new Set(S.flatMap(s=>s.heldBy.map(h=>h.boss)))].map(b=>[b+' hits',s=>{const h=s.heldBy.find(h=>h.boss==b);return h?`${h.player} (${h.pct}% of swings)`:'too few swings'}])];
+$('table').append(el('tr','',el('th','',''),...S.map((s,i)=>el('th','',s.guild||(i?'Right':'Left')))),...rows.map(([n,f])=>el('tr','',el('th','',n),...S.map(s=>el('td','',f(s))))));
+
+// ---- the two replays: each is a whole replay page that takes orders from this one
+const heads=[],frames=S.map((s,i)=>{const t=el('b'),h=el('span'),f=el('iframe'),p=el('p','',(s.guild||s.title||s.code)+', fight '+s.fight,t,h);f.title=i?'Right pull':'Left pull';
+  if(http){const a=el('a','','Open alone');a.href=`/replay/${s.code}/${s.fight}`;p.append(a)}heads.push({t,h});$('maps').append(el('div','side',p,f));return f});
+const send=(i,m)=>frames[i].contentWindow?.postMessage({waow:1,...m},'*');
+const ready=[false,false];let view=null;
+addEventListener('message',e=>{const i=frames.findIndex(f=>f.contentWindow==e.source);if(i<0||!e.data?.waow)return;
+  if(e.data.ready){ready[i]=true;for(const id of opts)send(i,{opt:id,on:$(id).checked});if(ready[0]&&ready[1])fit();go()}
+  if(e.data.fitted){boxes[i]=e.data.fitted;if(boxes[0]&&boxes[1])join()}
+  // one camera for both: the same ground at the same size
+  if(e.data.view){view=e.data.view;send(1-i,{view})}});
+const opts=['names','spells','aggro','trails','floor','areas'];for(const id of opts)$(id).onchange=()=>[0,1].forEach(i=>send(i,{opt:id,on:$(id).checked}));
+// each half says what it needs to show all of its pull; the camera then shows both
+let boxes=[];function fit(){boxes=[];send(0,{fit:1});send(1,{fit:1})}
+function join(){const lo=a=>Math.min(...boxes.map(b=>b[a]-b[a=='x'?'w':'h']/2)),hi=a=>Math.max(...boxes.map(b=>b[a]+b[a=='x'?'w':'h']/2)),x0=lo('x'),x1=hi('x'),y0=lo('y'),y1=hi('y');
+  view={x:(x0+x1)/2,y:(y0+y1)/2,k:Math.min(...boxes.map(b=>Math.min(b.w*b.k/(x1-x0),b.h*b.k/(y1-y0))))};send(0,{view});send(1,{view})}
+$('fit').onclick=fit;
+
+// ---- time. health[p] is when the bosses first had p% health
+const curve=S.map(s=>{const c=[];for(let p=100;p>=0;p--)if(s.health[p]>=0)c.push([s.health[p],p]);return c});
+function healthAt(i,t){const c=curve[i];let a=c[0];for(const b of c){if(b[0]>t)return b[0]>a[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):a[1];a=b}return a[1]}
+function timeAt(i,p){const c=curve[i];let a=c[0];for(const b of c){if(b[1]<=p)return a[1]>b[1]?a[0]+(b[0]-a[0])*(a[1]-p)/(a[1]-b[1]):b[0];a=b}return null}
+let t=0,playing=false,last=0;const health=()=>$('sync').value=='health';
+const long=()=>health()?S[0].duration:Math.max(S[0].duration,S[1].duration);
+function times(){if(!health())return S.map(s=>Math.min(t,s.duration));const b=timeAt(1,healthAt(0,t));return[Math.min(t,S[0].duration),b??S[1].duration]}
+function go(){const at=times();$('bar').max=long();$('bar').value=t;at.forEach((x,i)=>{if(ready[i])send(i,{t:x});heads[i].t.textContent=mmss(x)+' / '+mmss(S[i].duration);
+  heads[i].h.textContent='bosses '+Math.round(healthAt(i,x))+'%'+(x>=S[i].duration?', '+result(S[i]):'')})}
+function toggle(v=!playing){if(v&&t>=long())t=0;playing=v;last=0;$('play').textContent=v?'Pause':'Play';if(v)requestAnimationFrame(tick)}
+function tick(n){if(!playing)return;if(last)t+=Math.min(100,n-last)*$('speed').value;last=n;if(t>=long()){t=long();toggle(false)}go();if(playing)requestAnimationFrame(tick)}
+const seek=v=>{t=Math.max(0,Math.min(long(),v));go()};
+$('play').onclick=()=>toggle();$('bar').oninput=e=>seek(+e.target.value);$('sync').onchange=()=>seek(t);
+addEventListener('keydown',e=>{const n=e.target.tagName;if(n=='SELECT'||n=='BUTTON'&&e.key==' ')return;if(e.key==' '){e.preventDefault();toggle()}else if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();seek(t+(e.key=='ArrowLeft'?-1:1)*(e.shiftKey?1000:5000))}});
+const h=/[#&]t=(\d+)/.exec(location.hash);if(h)t=Math.min(long(),h[1]*1000);
+frames.forEach((f,i)=>f.srcdoc=D.pages[i]);go();
+}</script></body></html>

@@ -116,7 +116,8 @@ func (e *Env) FetchReplay(code string, fight int, refresh bool) (*data.ReplayFil
 	if !ok {
 		return nil, wcl.Errorf("Fight %d not in report %s", fight, code)
 	}
-	raw, err := data.FetchRawReplay(e.C, data.ReplayMeta{Code: code, Host: e.Flavor.Host, Title: meta.Title, Start: meta.StartTime + f.StartTime, Fight: f, Saved: time.Now()})
+	guild, _ := data.ReportGuild(e.C, code) // only a label: a pull without it is fine
+	raw, err := data.FetchRawReplay(e.C, data.ReplayMeta{Guild: guild, Code: code, Host: e.Flavor.Host, Title: meta.Title, Start: meta.StartTime + f.StartTime, Fight: f, Saved: time.Now()})
 	if err != nil {
 		return nil, err
 	}

@@ -2,57 +2,110 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fight replays</title>
 <style>
-:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--hot:#ff6b57;--heal:#6fdc9a}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:900px;margin:0 auto;padding:32px 20px 60px}h1{font-size:30px;margin:0 0 16px}h2{font-size:18px;margin:32px 0 8px}h2 small{color:var(--dim);font-weight:400;font-size:14px;margin-left:8px}
-form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1 1 300px;background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:11px 13px}
-button{background:#2b3538;color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:8px 16px;cursor:pointer}form button{background:var(--ink);color:var(--bg);font-weight:600}button:disabled{opacity:.5;cursor:default}
-#msg{color:var(--dim);min-height:24px;margin:10px 0}#msg.bad{color:var(--hot)}
-.pull{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;background:var(--side);border-left:4px solid var(--c);margin-bottom:3px;color:var(--ink);text-decoration:none}
-h2 a{color:var(--ink);font-weight:400;font-size:14px;margin-left:12px}a.pull:hover{background:#273033}.pull span:first-child{color:var(--dim);font-variant-numeric:tabular-nums}.pull button{padding:4px 12px}.pull em{font-style:normal;color:var(--dim)}
-.links{margin:0 0 8px;color:var(--dim)}.links a{color:var(--ink)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}.head h2{margin:0}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--up:#273033;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--hot:#ff6b57;--heal:#6fdc9a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:1180px;margin:0 auto;padding:26px 20px 110px}
+h1{font-size:30px;margin:0 0 14px}h2{font-size:18px;margin:0}a{color:var(--ink)}
+button{background:#2b3538;color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:7px 14px;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+form{display:flex;gap:8px;flex-wrap:wrap}input[type=text],input[type=search]{background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:10px 13px}#link{flex:1 1 300px}form button{background:var(--ink);color:var(--bg);font-weight:600}
+#msg{color:var(--dim);min-height:24px;margin:8px 0}#msg.bad{color:var(--hot)}
+#report{background:var(--side);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:24px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 6px}
+#home{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;align-items:start}
+.boss{display:grid;grid-template-columns:48px minmax(0,1fr);gap:11px;align-items:center;width:100%;text-align:left;padding:7px;margin-bottom:4px;background:none;border-color:transparent}.boss:hover{background:var(--up)}.boss[aria-pressed=true]{background:var(--up);border-color:var(--ink)}
+.boss img,.boss i{width:48px;height:48px;border-radius:4px;background:var(--up);display:block}.boss.all{grid-template-columns:1fr;padding:9px 12px}.boss b{display:block;line-height:1.2}.boss small,.pull small{color:var(--dim);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.bar input{flex:1 1 180px;padding:7px 12px}.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.night{margin-bottom:26px}.night header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}.night header span{color:var(--dim)}.night header div{margin-left:auto;font-size:14px}
+.link{background:none;border:0;padding:0;color:var(--dim);text-decoration:underline;font-size:14px;margin-right:16px}.link:hover{color:var(--ink)}.pull{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:3px}.pull>a{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;background:var(--side);border-left:4px solid var(--c);text-decoration:none;overflow:hidden}.pull>a:hover{background:var(--up)}
+.pull>a>*{position:relative}.pull>a i{position:absolute;inset:0;transform-origin:left;background:var(--c);opacity:.13}.pull span:first-of-type{font-variant-numeric:tabular-nums}.pull em{font-style:normal;color:var(--c);font-weight:600}
+.pull button{padding:4px 12px;font-size:14px;min-width:104px}.pull button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tray{position:fixed;inset:auto 0 0 0;background:var(--up);border-top:1px solid var(--line);padding:12px 20px}#tray div{max-width:1140px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#tray span{flex:1 1 260px}#tray #cmp{background:var(--ink);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+@media(max-width:760px){#home{grid-template-columns:minmax(0,1fr);gap:14px}#bosses{display:flex;gap:4px;overflow-x:auto}.boss{flex:0 0 200px}.pull>a{grid-template-columns:44px minmax(0,1fr) auto;gap:8px}.pull button{min-width:0}}
 </style></head><body><main>
 <h1>Fight replays</h1>
-<form id="f"><input id="link" aria-label="Warcraft Logs link" placeholder="Paste a Warcraft Logs link, a report code or CODE:FIGHT" autocomplete="off" autofocus><button id="go">Open</button></form>
-<div id="msg" role="status"></div><div id="report"></div>
-<div id="saved"></div>
-</main><script>{
+<form id="f"><input type="text" id="link" aria-label="Warcraft Logs link" placeholder="Paste a Warcraft Logs link, a report code or CODE:FIGHT" autocomplete="off"><button id="go">Open</button></form>
+<div id="msg" role="status"></div><div id="report" hidden></div>
+<div id="home" hidden><nav id="bosses" aria-label="Bosses"></nav><section>
+<div class="bar" id="bar"><input type="search" id="find" aria-label="Search" placeholder="Search guild, raid night or fight"></div><div id="list"></div></section></div>
+<p id="none" hidden>No saved pulls yet. Paste a link above to fetch the first one.</p>
+</main><div id="tray" hidden><div><span id="picked"></span><button id="top">Fastest kills</button><button id="cmp">Compare</button><button id="clear">Clear</button></div></div>
+<script>{
 const $=id=>document.getElementById(id);
 function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
-const mmss=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+const mmss=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0'),day=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const say=(s,bad)=>{$('msg').textContent=s;$('msg').className=bad?'bad':''};
 async function api(path,body){
   let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Waow':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)})}catch{throw Error('waow does not answer. Is it still running in the terminal?')}
   const j=await r.json();if(!r.ok)throw Error(j.error);return j}
-const result=(kill,pct)=>kill?'kill':'wipe'+(pct!=null?' at '+pct.toFixed(0)+'%':'');
+const pct=p=>p==null?'':p<10?p.toFixed(1)+'%':p.toFixed(0)+'%',result=(kill,p)=>kill?'Kill':'Wipe'+(p!=null?' at '+pct(p):'');
 const colour=(e,kill)=>e.style.setProperty('--c',kill?'#6fdc9a':'#ff6b57');
 let busy=false;
 async function job(f){if(busy)return;busy=true;$('go').disabled=true;try{await f()}catch(e){say(e.message,true)}busy=false;$('go').disabled=false}
 
-async function saved(){
-  const list=await api('/api/replays'),by=new Map();for(const m of list){if(!by.has(m.code))by.set(m.code,[]);by.get(m.code).push(m)}
-  const out=[];for(const ms of by.values()){
-    out.push(el('h2','',ms[0].title||ms[0].code,el('small','',new Date(ms[0].start).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))));
-    const names=[...new Set(ms.map(m=>m.fight.name))];const line=el('p','links','Death review: ');names.forEach((n,i)=>{const a=el('a','',n);a.href=`/deaths/${ms[0].code}?boss=${encodeURIComponent(n)}`;line.append(i?', ':'',a)});out.push(line);
-    for(const m of ms.sort((a,b)=>a.fight.id-b.fight.id)){const a=el('a','pull',el('span','',mmss(m.fight.endTime-m.fight.startTime)),el('span','',m.fight.name+' ',el('em','',result(m.fight.kill,m.fight.bossPercentage))),el('em','','fight '+m.fight.id));a.href=`/replay/${m.code}/${m.fight.id}`;colour(a,m.fight.kill);out.push(a)}}
-  $('saved').replaceChildren(...out.length?out:[el('p','','No saved pulls yet. Paste a link above to fetch the first one.')]);
+// ---- saved pulls
+let P=[],pick=[];
+// what is shown stays in the address, so Back brings it back
+const Q=new URLSearchParams(location.hash.slice(1)),F={boss:+Q.get('boss')||0,who:Q.get('who')||'all',end:Q.get('end')||'all'};
+const len=m=>m.fight.endTime-m.fight.startTime,key=m=>m.code+'/'+m.fight.id,own=m=>m.mine;
+function press(on,...k){const b=el('button','',...k);b.type='button';b.setAttribute('aria-pressed',on);return b}
+function best(ms){const k=ms.filter(m=>m.fight.kill).sort((a,b)=>len(a)-len(b))[0];if(k)return'best '+mmss(len(k));const w=ms.filter(m=>m.fight.bossPercentage!=null).sort((a,b)=>a.fight.bossPercentage-b.fight.bossPercentage)[0];return w?'best '+pct(w.fight.bossPercentage)+' left':''}
+function bosses(){
+  const by=new Map();for(const m of P){const k=m.fight.encounterID;if(!by.has(k))by.set(k,[]);by.get(k).push(m)}
+  const row=(id,name,ms,note)=>{let pic='';if(id){pic=el('img');pic.src='/portrait/'+id;pic.alt='';pic.onerror=()=>pic.replaceWith(el('i'))}
+    const b=press(F.boss==id,pic,el('span','',el('b','',name),el('small','',ms.length+(ms.length==1?' pull':' pulls')+(note?', '+note:''))));b.classList.add('boss');if(!id)b.classList.add('all');b.onclick=()=>{F.boss=id;draw()};return b};
+  $('bosses').replaceChildren(row(0,'All bosses',P,''),...[...by].sort((a,b)=>Math.max(...b[1].map(m=>m.start))-Math.max(...a[1].map(m=>m.start))).map(([id,ms])=>{const o=ms.filter(own);return row(id,ms[0].fight.name,ms,o.length?'your '+best(o):best(ms))}));
 }
+function filters(){
+  const set=(k,v,name)=>{const b=press(F[k]==v,name);b.onclick=()=>{F[k]=v;draw()};return b};
+  $('bar').replaceChildren(...P.some(own)&&!P.every(own)||F.who!='all'?[set('who','all','All raids'),set('who','mine','My raids'),set('who','others','Other raids')]:[],...[['all','All results'],['kill','Kills'],['wipe','Wipes']].map(([v,n])=>set('end',v,n)),$('find'));
+}
+function list(){
+  const q=$('find').value.trim().toLowerCase(),by=new Map();
+  for(const m of P){if(F.boss&&m.fight.encounterID!=F.boss||F.who=='mine'&&!own(m)||F.who=='others'&&own(m)||F.end=='kill'&&!m.fight.kill||F.end=='wipe'&&m.fight.kill)continue;
+    if(q&&![m.guild,m.title,m.fight.name,'fight '+m.fight.id,m.code].join(' ').toLowerCase().includes(q))continue;
+    const k=m.code+'|'+m.fight.encounterID;if(!by.has(k))by.set(k,[]);by.get(k).push(m)}
+  $('list').replaceChildren(...[...by.values()].sort((a,b)=>b[0].start-a[0].start).map(ms=>{
+    const m=ms[0],a=el('a','','Death review');a.href=`/deaths/${m.code}?boss=${encodeURIComponent(m.fight.name)}`;
+    return el('div','night',el('header','',el('h2','',m.fight.name),el('span','',[m.guild||m.title||m.code,m.guild&&m.title,day(m.start)].filter(Boolean).join(' · ')),el('div','',own(m)&&m.guild?'':mark(m),a)),...ms.sort((a,b)=>a.fight.id-b.fight.id).map(m=>pull(m)))}));
+  if(!by.size)$('list').textContent='No saved pull matches.';
+}
+function mark(m){const b=el('button','link',own(m)?'Not my raid':'Mark as mine');b.onclick=()=>job(async()=>{const v=!own(m);await api('/api/mine',{code:m.code,mine:v});for(const p of P)if(p.code==m.code)p.mine=v;draw()});return b}
+function pull(m){
+  const f=m.fight,left=f.kill?0:f.bossPercentage??100,fill=el('i');fill.style.transform=`scaleX(${1-left/100})`;
+  const a=el('a','',fill,el('span','',mmss(len(m))),el('span','','Fight '+f.id),el('em','',result(f.kill,f.bossPercentage)));a.href='/replay/'+key(m);
+  const on=pick.some(p=>key(p)==key(m)),b=press(on,on?'Chosen':'Compare');b.disabled=!on&&pick.length>0&&(pick.length==2||pick[0].fight.encounterID!=f.encounterID);
+  b.title=b.disabled?'Choose two pulls of the same boss':'';b.onclick=()=>{pick=on?pick.filter(p=>key(p)!=key(m)):[...pick,m];list();tray()};
+  const r=el('div','pull',a,b);colour(r,f.kill);return r}
+function tray(){
+  $('tray').hidden=!pick.length;if(!pick.length)return;const n=m=>`${m.guild||m.title||m.code}, fight ${m.fight.id} (${mmss(len(m))})`;
+  $('picked').textContent=pick[0].fight.name+': '+pick.map(n).join('  and  ')+(pick.length<2?'. Choose a second pull, or take one of the fastest kills.':'');
+  $('cmp').disabled=pick.length<2;$('top').hidden=pick.length>1}
+$('cmp').onclick=()=>location.href='/compare/'+pick.map(key).join('/');$('top').onclick=()=>location.href='/compare/'+key(pick[0]);$('clear').onclick=()=>{pick=[];list();tray()};
+$('find').oninput=list;
+function draw(){history.replaceState(null,'','#'+new URLSearchParams(F));bosses();filters();list()}
+async function load(){
+  const h=await api('/api/home');P=h.pulls;$('home').hidden=!P.length;$('none').hidden=!!P.length;if(F.boss&&!P.some(m=>m.fight.encounterID==F.boss))F.boss=0;draw();
+  // whose raid it is: older files have no guild, so ask for each report
+  const codes=[...new Set(P.map(m=>m.code))];
+  await Promise.all(codes.map(async c=>{try{const g=await api('/api/guild/'+c);for(const m of P)if(m.code==c){m.guild=g.guild;m.mine=g.mine}}catch{}}));if(codes.length)draw()}
+
+// ---- fetch new pulls
 async function get(link,p,i,n){say(`Fetching ${p.name}, fight ${p.id}${n>1?` (${i+1} of ${n})`:''}…`);return(await api('/api/fetch',{link,fight:p.id})).url}
 function report(link,r){
-  const box=$('report');box.replaceChildren();const by=new Map();for(const p of r.pulls){if(!by.has(p.name))by.set(p.name,[]);by.get(p.name).push(p)}
+  const box=$('report');box.hidden=false;box.replaceChildren(el('div','head',el('h2','',r.title||r.code),(()=>{const b=el('button','','Close');b.onclick=()=>{box.hidden=true;say('')};return b})()));
+  const by=new Map();for(const p of r.pulls){if(!by.has(p.name))by.set(p.name,[]);by.get(p.name).push(p)}
   for(const[name,ps]of by){
-    const left=ps.filter(p=>!p.saved),head=el('div','head',el('h2','',name));
-    if(left.length>1){const b=el('button','',`Fetch all ${left.length} (about ${left.length*6} points)`);b.onclick=()=>job(async()=>{try{for(let i=0;i<left.length;i++){await get(link,left[i],i,left.length);left[i].saved=true}say('Done.')}finally{report(link,r);saved()}});head.append(b)}
+    const left=ps.filter(p=>!p.saved),head=el('div','head',el('b','',name));
+    if(left.length>1){const b=el('button','',`Fetch all ${left.length} (about ${left.length*6} points)`);b.onclick=()=>job(async()=>{try{for(let i=0;i<left.length;i++){await get(link,left[i],i,left.length);left[i].saved=true}say('Done.')}finally{report(link,r);load()}});head.append(b)}
     box.append(head);
-    for(const p of ps){const b=el('button','',p.saved?'Open':'Fetch and open');b.onclick=()=>job(async()=>{location.href=await get(link,p,0,1)});
-      const row=el('div','pull',el('span','',mmss(p.duration)),el('span','','Fight '+p.id+' ',el('em','',result(p.kill,p.bossPct))),b);colour(row,p.kill);box.append(row)}}
+    ps.forEach(p=>{const go=()=>job(async()=>{location.href=await get(link,p,0,1)}),a=el('a','',el('span','',mmss(p.duration)),el('span','','Fight '+p.id),el('em','',result(p.kill,p.bossPct)));a.href='#';a.onclick=e=>{e.preventDefault();go()};
+      const b=el('button','',p.saved?'Open':'Fetch');b.onclick=go;const row=el('div','pull',a,b);colour(row,p.kill);box.append(row)})}
 }
 $('f').onsubmit=e=>{e.preventDefault();const link=$('link').value.trim();if(!link)return;job(async()=>{
-  say('Looking up the report…');$('report').replaceChildren();const r=await api('/api/report?link='+encodeURIComponent(link));
+  say('Looking up the report…');$('report').hidden=true;const r=await api('/api/report?link='+encodeURIComponent(link));
   if(r.fight){const p=r.pulls.find(p=>p.id==r.fight)||{id:r.fight,name:'the pull'};location.href=await get(link,p,0,1);return}
-  say('Pick a pull.');report(link,r)})};
-saved().catch(e=>say(e.message,true));
+  say('Choose a pull.');report(link,r)})};
+load().catch(e=>say(e.message,true));
 // after the browser's Back button the page can come back in the middle of a fetch
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }</script></body></html>

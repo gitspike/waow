@@ -31,6 +31,26 @@ func TestParseKill(t *testing.T) {
 	}
 }
 
+func TestParseWith(t *testing.T) {
+	for in, want := range map[string]int{"top": 1, "top1": 1, "Top3": 3, "top0": 0, "topx": 0, "AbCdEfGh12345678:5": 0} {
+		if n, ok := ParseWith(in); ok != (want > 0) || ok && n != want {
+			t.Errorf("%q = %d %v", in, n, ok)
+		}
+	}
+}
+
+func TestHasCharacter(t *testing.T) {
+	p := home.Profile{Characters: map[string]home.Character{"main": {Name: "Anna"}, "Bert": {}}}
+	for name, want := range map[string]bool{"anna": true, "Bert": true, "main": false, "Carl": false, "": false} {
+		if got := hasCharacter(p, []data.Actor{{Name: name, Type: "Player"}}); got != want {
+			t.Errorf("%q = %v", name, got)
+		}
+	}
+	if hasCharacter(p, []data.Actor{{Name: "Anna", Type: "NPC"}}) {
+		t.Error("an NPC is not a character")
+	}
+}
+
 func TestLibrary(t *testing.T) {
 	h := home.New(t.TempDir())
 	const code = "AbCdEfGh12345678"
@@ -66,6 +86,36 @@ func TestLibrary(t *testing.T) {
 	}
 	if c, b := do("GET", "/deaths/"+code+"?boss=Boss%3C%2Fscript%3E", local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
 		t.Errorf("deaths: %d", c)
+	}
+	for _, p := range []string{"", "/" + code + "/54"} {
+		if c, b := do("GET", "/compare/"+code+"/54"+p, local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
+			t.Errorf("compare%s: %d", p, c)
+		}
+	}
+	if c, _ := do("GET", "/compare/"+code+"/54/"+code+"/99", local, "", ""); c != 404 {
+		t.Errorf("compare with a pull that is not saved: %d", c)
+	}
+	if c, b := do("GET", "/api/home", local, "1", ""); c != 200 || !strings.Contains(b, `"Raid"`) {
+		t.Errorf("home: %d %s", c, b)
+	}
+	for _, mine := range []string{"true", "false"} {
+		if c, _ := do("POST", "/api/mine", local, "1", `{"code":"`+code+`","mine":`+mine+`}`); c != 200 {
+			t.Errorf("mark: %d", c)
+		}
+		if _, b := do("GET", "/api/guild/"+code, local, "1", ""); !strings.Contains(b, `"mine":`+mine) {
+			t.Errorf("marked %s: %s", mine, b)
+		}
+	}
+	if c, _ := do("POST", "/api/mine", local, "1", `{"code":"ZZZZZZZZZZZZZZZZ","mine":true}`); c != 400 {
+		t.Errorf("mark a report that is not saved: %d", c)
+	}
+	// no picture and no API call for something that is not saved
+	n := opened
+	if c, _ := do("GET", "/portrait/999", local, "", ""); c != 404 {
+		t.Errorf("portrait: %d", c)
+	}
+	if c, _ := do("GET", "/api/guild/ZZZZZZZZZZZZZZZZ", local, "1", ""); c != 400 || opened != n {
+		t.Errorf("guild of a report that is not saved: %d, API opened %v", c, opened != n)
 	}
 	if c, _ := do("GET", "/deaths/"+code+"?boss=Other", local, "", ""); c != 404 {
 		t.Errorf("deaths of a boss that is not saved: %d", c)

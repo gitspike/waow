@@ -174,3 +174,21 @@ func EnemyIcons(c *wcl.Client, code string) (map[string]string, error) {
 	}
 	return out, err
 }
+
+// ReportGuild gives the guild of a report, or "" for a report in a personal log.
+func ReportGuild(c *wcl.Client, code string) (string, error) {
+	var r struct {
+		ReportData struct {
+			Report struct {
+				Guild *struct {
+					Name string `json:"name"`
+				} `json:"guild"`
+			} `json:"report"`
+		} `json:"reportData"`
+	}
+	err := c.Into(`query($c:String!){reportData{report(code:$c){guild{name}}}}`, map[string]any{"c": code}, ttl(30*wcl.Day), &r)
+	if g := r.ReportData.Report.Guild; g != nil {
+		return g.Name, err
+	}
+	return "", err
+}

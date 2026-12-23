@@ -43,7 +43,8 @@ type ReplayMeta struct {
 	Code   string    `json:"code"`
 	Host   string    `json:"host"`
 	Title  string    `json:"title"`
-	Start  int64     `json:"start"` // time of the pull, Unix ms
+	Guild  string    `json:"guild,omitempty"` // not in files from before 2026-12-23
+	Start  int64     `json:"start"`           // time of the pull, Unix ms
 	Fight  Fight     `json:"fight"`
 	Saved  time.Time `json:"saved"`
 }
