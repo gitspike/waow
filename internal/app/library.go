@@ -32,6 +32,9 @@ func (l *Library) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { html(w, render.LibraryPage) })
 	mux.HandleFunc("GET /replay/{code}/{fight}", l.page)
 	mux.HandleFunc("GET /deaths/{code}", l.deaths)
+	mux.HandleFunc("GET /compare/{code}/{fight}", l.versus)
+	mux.HandleFunc("GET /compare/{code}/{fight}/{code2}/{fight2}", l.compare)
+	mux.HandleFunc("GET /api/top/{code}/{fight}", l.top)
 	mux.HandleFunc("GET /api/replays", func(w http.ResponseWriter, r *http.Request) { reply(w, data.ListReplays(l.Home.Replays), nil) })
 	mux.HandleFunc("GET /api/floor", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, SavedFloor(l.Home, r.URL.Query().Get("boss")), nil)

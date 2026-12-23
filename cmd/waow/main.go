@@ -354,6 +354,7 @@ func replayCmd() *cobra.Command {
 	var c common
 	var fight, port int
 	var noOpen, refresh bool
+	var with string
 	cmd := &cobra.Command{
 		Use:   "replay [report link, code or CODE:FIGHTID]",
 		Short: "Prototype: play a pull on a map. Without a link: a local page with saved pulls and a box to fetch more",
@@ -383,7 +384,11 @@ func replayCmd() *cobra.Command {
 					return err
 				}
 			}
-			r, err := app.WriteReplay(h, func(link string) (*app.Env, error) { return c.env(link, "") }, c.out, f)
+			open := func(link string) (*app.Env, error) { return c.env(link, "") }
+			if with != "" {
+				return compareReplays(h, open, c.out, f, with)
+			}
+			r, err := app.WriteReplay(h, open, c.out, f)
 			if err != nil {
 				return err
 			}
@@ -407,10 +412,60 @@ func replayCmd() *cobra.Command {
 	f.BoolVar(&c.json, "json", false, "print the moments and the file path as JSON")
 	f.StringVar(&c.out, "out", "", "write to this folder, or to this file if it ends in .html (default: <tool home>/reports)")
 	f.IntVar(&fight, "fight", 0, "fight ID (default: from the link)")
+	f.StringVar(&with, "with", "", "put a second pull next to it: a link, CODE:FIGHTID, or top, top2, ... for a ranked kill (by speed)")
 	f.BoolVar(&refresh, "refresh", false, "read the pull from Warcraft Logs again, also if it is saved")
 	f.IntVar(&port, "port", replayPort, "port of the local page")
 	f.BoolVar(&noOpen, "no-open", false, "do not open the local page in the browser")
 	return cmd
+}
+
+// compareReplays writes a page with two pulls side by side.
+func compareReplays(h *home.Home, open func(link string) (*app.Env, error), out string, f *data.ReplayFile, with string) error {
+	site := "https://" + f.Meta.Host + "/reports/"
+	var code string
+	var fight int
+	if rank, ok := app.ParseWith(with); ok {
+		e, err := open(site + f.Meta.Code)
+		if err != nil {
+			return err
+		}
+		kills, err := e.TopKills(f.Meta.Fight.EncounterID, rank)
+		if err != nil {
+			return err
+		}
+		if len(kills) < rank {
+			return fmt.Errorf("%s has only %d ranked kills", f.Meta.Fight.Name, len(kills))
+		}
+		code, fight = kills[rank-1].Report.Code, kills[rank-1].Report.FightID
+	} else {
+		var err error
+		if code, fight, err = app.ParseKill(with); err != nil {
+			return err
+		}
+	}
+	g, err := app.SavedReplay(h, code, fight)
+	if err != nil {
+		return err
+	}
+	if g == nil {
+		e, err := open(site + code)
+		if err != nil {
+			return err
+		}
+		if g, err = e.FetchReplay(code, fight, false); err != nil {
+			return err
+		}
+	}
+	p, s, err := app.WriteCompare(h, open, out, [2]*data.ReplayFile{f, g})
+	if err != nil {
+		return err
+	}
+	for _, x := range s {
+		fmt.Printf("  %s:%d  %d:%02d  %d/%d/%d  bosses %.1fk/s  adds %.1fk/s  %d adds  %d deaths\n", x.Code, x.FightID, x.Duration/60000, x.Duration/1000%60,
+			x.Tanks, x.Healers, x.DPS, x.BossDmg/1000, x.AddDmg/1000, x.Adds, x.Deaths)
+	}
+	fmt.Printf("  side by side: %s\n", p)
+	return nil
 }
 
 // serveReplays runs the local page until Ctrl+C. It listens on this computer only.

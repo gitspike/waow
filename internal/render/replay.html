@@ -42,8 +42,9 @@ footer{grid-column:1/-1;border-top:1px solid var(--line);padding:8px 16px 12px}
 label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
 #right{grid-area:2/3}#map{grid-area:2/2}#left{grid-area:2/1}
 @media(max-width:1000px){html,body{height:auto}body{display:block;overflow:auto}#map{height:55vh}aside{border:0!important}#right{height:75vh}#frames{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}}
+body.embed{display:block}.embed header,.embed footer,.embed aside,.embed #legend{display:none!important}.embed #map{height:100vh!important}
 </style></head><body>
-<header><a id="home" href="/" hidden>All replays</a><a id="review" hidden>Death review</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
+<header><a id="home" href="/" hidden>All replays</a><a id="review" hidden>Death review</a><a id="versus" hidden>Compare</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
 <div id="map"><canvas id="cv"></canvas><details id="legend"><summary>Legend</summary><div id="note"></div></details></div>
 <footer>
 <div id="bar"><div id="rail"></div><div id="done"></div></div>
@@ -119,6 +120,8 @@ function lay(){
   o.putImageData(im,0,0);ground=c}
 // ---- map
 const cv=$('cv'),g=cv.getContext('2d');
+// in a comparison, the camera goes to the other half in world coordinates
+const tell=()=>{if(R.embed)parent.postMessage({waow:1,view:{x:view.x+R.origin[0],y:view.y+R.origin[1],k:view.k}},'*')};
 function fit(){
   const xs=[],ys=[];for(const u of U)if(u.kind!='pet')for(const p of u.track){xs.push(p[1]);ys.push(p[2])}
   xs.sort((a,b)=>a-b);ys.sort((a,b)=>a-b);
@@ -134,8 +137,8 @@ function draw(){
   const step=1000,l=view.x-W/2/view.k,r=view.x+W/2/view.k,b=view.y-H/2/view.k,tp=view.y+H/2/view.k;
   if(ground&&$('floor').checked){const f=R.floor;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(ground,sx(f.x-R.origin[0]),sy(f.y-R.origin[1]+f.h*f.cell),f.w*f.cell*view.k,f.h*f.cell*view.k)}
   g.strokeStyle=ground&&$('floor').checked?'#ffffff12':'#222a2d';g.lineWidth=1;g.beginPath();
-  if(step*view.k>8){for(let x=Math.ceil(l/step)*step;x<r;x+=step){g.moveTo(sx(x),0);g.lineTo(sx(x),H)}
-  for(let y=Math.ceil(b/step)*step;y<tp;y+=step){g.moveTo(0,sy(y));g.lineTo(W,sy(y))}}g.stroke();
+  if(step*view.k>8){for(let x=Math.ceil((l+R.origin[0])/step)*step-R.origin[0];x<r;x+=step){g.moveTo(sx(x),0);g.lineTo(sx(x),H)}
+  for(let y=Math.ceil((b+R.origin[1])/step)*step-R.origin[1];y<tp;y+=step){g.moveTo(0,sy(y));g.lineTo(W,sy(y))}}g.stroke();
   const P=U.map(u=>shown(u)?pos(u,t):null);
   for(const z of R.zones){if(t<z.s||t>z.e||!($('areas').checked||z.u==sel))continue;
     const p=z.f>=0?P[z.f]:z;if(!p)continue;const c=school(z.a),q=z.e-z.s<1000?1-(t-z.s)/(z.e-z.s):1;
@@ -311,22 +314,24 @@ const scrub=e=>{const b=$('bar').getBoundingClientRect();seek((e.clientX-b.left)
 $('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);scrub(e)};$('bar').onpointermove=e=>{if(e.buttons)scrub(e)};
 let drag=null;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,far:false}};
-cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.far=true;if(drag.far){view.x=drag.vx-dx/view.k;view.y=drag.vy+dy/view.k;paint(false)}};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.far=true;if(drag.far){view.x=drag.vx-dx/view.k;view.y=drag.vy+dy/view.k;paint(false);tell()}};
 cv.onpointercancel=()=>drag=null;
 cv.onpointerup=e=>{const d=drag;drag=null;if(!d||d.far)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=-1,m=20;
   for(const u of U)if(shown(u)){const p=pos(u,t),q=Math.hypot(sx(p.x)-x,sy(p.y)-y);if(q<m){m=q;best=u.i}}sel=best;if(sel>=0)tab(true);paint()};
 cv.addEventListener('wheel',e=>{e.preventDefault();const b=cv.getBoundingClientRect(),mx=e.clientX-b.left-W/2,my=e.clientY-b.top-H/2,k=Math.min(2,Math.max(.01,view.k*Math.exp(-e.deltaY*.0015)));
-  view.x+=mx/view.k-mx/k;view.y-=my/view.k-my/k;view.k=k;paint(false)},{passive:false});
+  view.x+=mx/view.k-mx/k;view.y-=my/view.k-my/k;view.k=k;paint(false);tell()},{passive:false});
 addEventListener('keydown',e=>{if(/^(SELECT|BUTTON|INPUT)$/.test(e.target.tagName)&&e.key==' ')return;
   if(e.key==' '){e.preventDefault();toggle()}else if(e.key=='ArrowLeft'&&e.target.tagName!='SELECT')seek(t-(e.shiftKey?1000:5000));else if(e.key=='ArrowRight'&&e.target.tagName!='SELECT')seek(t+(e.shiftKey?1000:5000));else if(e.key=='Escape'){sel=-1;paint()}});
 function size(){const b=$('map').getBoundingClientRect(),d=devicePixelRatio||1;W=b.width;H=b.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);if(!view)fit();paint()}
 
-$('home').hidden=$('review').hidden=!location.protocol.startsWith('http');$('review').href=`/deaths/${R.code}?boss=${encodeURIComponent(R.boss)}`;document.title=R.boss+' replay';$('title').textContent=R.boss;
+$('versus').href=`/compare/${R.code}/${R.fight}`;$('home').hidden=$('review').hidden=$('versus').hidden=!location.protocol.startsWith('http');$('review').href=`/deaths/${R.code}?boss=${encodeURIComponent(R.boss)}`;document.title=R.boss+' replay';$('title').textContent=R.boss;
 $('sub').textContent=`Fight ${R.fight} · ${mmss(R.duration)} · `+(R.kill?'kill':'wipe'+(R.bossPct!=null?` at ${R.bossPct}%`:''));
 $('link').href=`https://${R.host}/reports/${R.code}#fight=${R.fight}`;
 const note=()=>$('note').textContent=(R.floor?`Lighter ground: where units walked in ${R.floor.pulls} saved ${R.floor.pulls==1?'pull':'pulls'}. Dark can be a wall, or a place where nobody went. `:'')+'Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. Dashed line: the target of the selected player, from the last spell or swing. White ring: a big defensive is on. Squares: debuffs.';note();
 const h=/[#&]t=(\d+)/.exec(location.hash);if(h)t=Math.min(R.duration,h[1]*1000);
 const hu=/[#&]u=(\d+)/.exec(location.hash);if(hu&&U[hu[1]])sel=+hu[1];
+if(R.embed){document.body.classList.add('embed');addEventListener('message',e=>{const m=e.data;if(e.source!=parent||!m?.waow)return;
+  if(m.opt&&$(m.opt))$(m.opt).checked=m.on;if(m.view)view={x:m.view.x-R.origin[0],y:m.view.y-R.origin[1],k:m.view.k};if(m.fit){size();fit();parent.postMessage({waow:1,fitted:{x:view.x+R.origin[0],y:view.y+R.origin[1],w:W/view.k,h:H/view.k,k:view.k}},'*')}if(m.t!=null)t=Math.min(R.duration,Math.max(0,m.t));paint(false)})}
 lay();if(!R.floor&&location.protocol.startsWith('http'))fetch('/api/floor?boss='+encodeURIComponent(R.boss),{headers:{'X-Waow':'1'}}).then(r=>r.json()).then(f=>{if(f){R.floor=f;lay();note();paint()}}).catch(()=>{});
-size();const ro=new ResizeObserver(size);ro.observe($('map'));
+size();const ro=new ResizeObserver(size);ro.observe($('map'));if(R.embed)parent.postMessage({waow:1,ready:1},'*');
 }</script></body></html>

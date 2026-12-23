@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare with</title>
+<style>
+:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--hot:#ff6b57;--heal:#6fdc9a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+a{color:var(--ink)}h1{font-size:28px;margin:10px 0}h2{font-size:18px;margin:28px 0 8px}#msg{color:var(--dim);min-height:24px}#msg.bad{color:var(--hot)}
+button.p{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;padding:10px 12px;background:var(--side);border:0;border-left:4px solid var(--c);margin-bottom:3px;color:var(--ink);font:inherit;cursor:pointer}button.p:hover{background:#273033}button.p span:first-child,em{color:var(--dim);font-style:normal}
+form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1 1 300px;background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:10px 12px}form button{background:var(--ink);color:var(--bg);border:0;border-radius:5px;font:inherit;font-weight:600;padding:8px 16px;cursor:pointer}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+</style></head><body><main><a id="back">Back to the replay</a><h1 id="title"></h1><div id="msg" role="status"></div>
+<h2>Fastest kills</h2><div id="top"></div><h2>Saved pulls</h2><div id="saved"></div>
+<h2>Another pull of this boss</h2><form id="f"><input id="link" aria-label="Link" placeholder="Warcraft Logs link with a fight, or CODE:FIGHT"><button>Compare</button></form>
+</main><script type="application/json" id="data">/*DATA*/</script><script>{
+const M=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
+const mmss=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0'),say=(s,bad)=>{$('msg').textContent=s;$('msg').className=bad?'bad':''};
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Waow':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+const me=`/${M.code}/${M.fight.id}`;$('back').href='/replay'+me;$('title').textContent=`Compare ${M.fight.name}, fight ${M.fight.id}, with…`;
+let busy=false;async function go(code,fight){if(busy)return;busy=true;say('Loading the other pull…');try{await api('/api/fetch',{link:`https://${M.host}/reports/${code}`,fight});location.href=`/compare${me}/${code}/${fight}`}catch(e){say(e.message,true)}busy=false}
+function row(code,fight,len,text,note,kill){const b=el('button','p',el('span','',mmss(len)),el('span','',text),el('em','',note));b.style.setProperty('--c',kill?'#6fdc9a':'#ff6b57');b.onclick=()=>go(code,fight);return b}
+api(`/api/top${me}`).then(l=>{$('top').append(...l.map((k,i)=>row(k.report.code,k.report.fightID,k.duration,`#${i+1} ${k.guild?.name||'unknown guild'}`,k.deaths==null?'':k.deaths+(k.deaths==1?' death':' deaths'),true)));if(!l.length)$('top').textContent='No ranked kills.'}).catch(e=>$('top').textContent=e.message);
+api('/api/replays').then(l=>{l=l.filter(m=>m.fight.name==M.fight.name&&!(m.code==M.code&&m.fight.id==M.fight.id));$('saved').append(...l.map(m=>row(m.code,m.fight.id,m.fight.endTime-m.fight.startTime,(m.title||m.code)+', fight '+m.fight.id,m.fight.kill?'kill':'wipe'+(m.fight.bossPercentage!=null?` at ${m.fight.bossPercentage.toFixed(0)}%`:''),m.fight.kill)));if(!l.length)$('saved').textContent='No other saved pull of this boss.'});
+$('f').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/report?link='+encodeURIComponent($('link').value));if(!r.fight)throw Error('Name the fight: use a link with fight=N, or CODE:FIGHT.');go(r.code,r.fight)}catch(x){say(x.message,true)}};
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}</script></body></html>

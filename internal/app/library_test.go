@@ -31,6 +31,14 @@ func TestParseKill(t *testing.T) {
 	}
 }
 
+func TestParseWith(t *testing.T) {
+	for in, want := range map[string]int{"top": 1, "top1": 1, "Top3": 3, "top0": 0, "topx": 0, "AbCdEfGh12345678:5": 0} {
+		if n, ok := ParseWith(in); ok != (want > 0) || ok && n != want {
+			t.Errorf("%q = %d %v", in, n, ok)
+		}
+	}
+}
+
 func TestLibrary(t *testing.T) {
 	h := home.New(t.TempDir())
 	const code = "AbCdEfGh12345678"
@@ -66,6 +74,14 @@ func TestLibrary(t *testing.T) {
 	}
 	if c, b := do("GET", "/deaths/"+code+"?boss=Boss%3C%2Fscript%3E", local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
 		t.Errorf("deaths: %d", c)
+	}
+	for _, p := range []string{"", "/" + code + "/54"} {
+		if c, b := do("GET", "/compare/"+code+"/54"+p, local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
+			t.Errorf("compare%s: %d", p, c)
+		}
+	}
+	if c, _ := do("GET", "/compare/"+code+"/54/"+code+"/99", local, "", ""); c != 404 {
+		t.Errorf("compare with a pull that is not saved: %d", c)
 	}
 	if c, _ := do("GET", "/deaths/"+code+"?boss=Other", local, "", ""); c != 404 {
 		t.Errorf("deaths of a boss that is not saved: %d", c)

@@ -50,6 +50,7 @@ waow fight   CODE --boss Sonya --pull best --refs 5 --ref-metric speed
 waow watch   "<live log link>" --player main      # live coach
 waow replay                                       # prototype: local page to fetch and play pulls on a map
 waow replay  CODE:43                              # one pull as an HTML file that plays anywhere
+waow replay  CODE:43 --with top2                  # next to the second fastest kill, on one timeline
 waow deaths  CODE --boss Sonya                    # prototype: why players died, over all pulls
 waow points                                       # API budget left this hour
 waow flavors                                      # known flavors and their sites
