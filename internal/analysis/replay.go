@@ -30,18 +30,20 @@ type Replay struct {
 	Reviews  []DeathReview `json:"reviews"` // deaths, from this pull alone
 	Start    int64         `json:"-"`       // ms from the start of the report
 	// Origin is the middle of the fight in world coordinates: a position plus Origin is a place in the game
-	Origin    [2]int         `json:"origin"`
-	Floor     *Floor         `json:"floor,omitempty"`
-	Abilities []string       `json:"abilities"`
-	Schools   []int          `json:"schools"` // for each ability: spell school bits
-	Casts     []ReplayCast   `json:"casts"`
-	Hits      []ReplayHit    `json:"-"` // damage to players; the page reads it from the unit logs
-	Auras     []ReplayAura   `json:"auras"`
-	Zones     []ReplayZone   `json:"zones"`
-	Bursts    []ReplayBurst  `json:"bursts"`
-	Notes     []ReplayNote   `json:"notes"`
-	Targets   []ReplayTarget `json:"targets"`
-	Moments   []ReplayMoment `json:"moments"`
+	Origin [2]int `json:"origin"`
+	Floor  *Floor `json:"floor,omitempty"`
+	// Portraits are pictures of enemies as data URIs, by name
+	Portraits map[string]string `json:"portraits,omitempty"`
+	Abilities []string          `json:"abilities"`
+	Schools   []int             `json:"schools"` // for each ability: spell school bits
+	Casts     []ReplayCast      `json:"casts"`
+	Hits      []ReplayHit       `json:"-"` // damage to players; the page reads it from the unit logs
+	Auras     []ReplayAura      `json:"auras"`
+	Zones     []ReplayZone      `json:"zones"`
+	Bursts    []ReplayBurst     `json:"bursts"`
+	Notes     []ReplayNote      `json:"notes"`
+	Targets   []ReplayTarget    `json:"targets"`
+	Moments   []ReplayMoment    `json:"moments"`
 }
 
 type ReplayUnit struct {

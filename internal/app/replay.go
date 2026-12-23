@@ -188,9 +188,10 @@ func SavedReplay(h *home.Home, code string, fight int) (*data.ReplayFile, error)
 }
 
 // WriteReplay writes a pull as one HTML file that plays without waow and without a network.
-func WriteReplay(h *home.Home, out string, f *data.ReplayFile) (*ReplayResult, error) {
+func WriteReplay(h *home.Home, open func(link string) (*Env, error), out string, f *data.ReplayFile) (*ReplayResult, error) {
 	r, m := buildReplay(f), f.Meta
 	r.Floor = SavedFloor(h, m.Fight.Name)
+	addPortraits(open, f, r)
 	page, err := render.Replay(r)
 	if err != nil {
 		return nil, err

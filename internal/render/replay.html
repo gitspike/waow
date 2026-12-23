@@ -23,7 +23,7 @@ h2{font-size:14px;margin:16px 0 6px;color:var(--dim);font-weight:600}h2:first-ch
 .foe,.row{position:relative;display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:#273033;color:var(--ink);font:inherit;text-align:left;padding:4px 8px;margin-bottom:3px;border-radius:3px;overflow:hidden;cursor:pointer}
 .row i,.foe i{position:absolute;inset:0;transform-origin:left;opacity:.32;background:var(--c)}
 .row span,.foe span{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row span+span,.foe span+span{flex:none;color:var(--dim)}
-.foe{display:block}.foe span{display:block}
+.foe{display:block}.foe img{position:relative;z-index:1;float:left;width:36px;height:36px;border-radius:3px;margin:1px 8px 1px -3px}.foe span{display:block}
 .sel{outline:2px solid var(--ink);outline-offset:-2px}.dead{opacity:.45}
 .row{font-size:13px;padding:2px 7px;margin-bottom:2px}
 #moments{flex:1;min-height:0;overflow-y:auto}#moments button{display:grid;grid-template-columns:44px 1fr;gap:6px;width:100%;background:none;border:0;border-left:3px solid var(--c);color:var(--ink);font:inherit;text-align:left;padding:5px 8px;cursor:pointer}
@@ -101,6 +101,8 @@ const shown=u=>alive(u,t)&&(u.kind!='pet'||$('pets').checked);
 const targetNow=i=>R.targets.find(x=>x.u==i&&t>=x.s&&t<=x.e);
 const hpAt=u=>dead(u,t)?0:pos(u,t)?.hp??0;
 
+// ---- portraits of the enemies
+const face={};for(const n in R.portraits||{}){const i=new Image();i.onload=()=>{face[n]=i;paint()};i.src=R.portraits[n]}
 // ---- floor: the ground that units walked on in the saved pulls of this boss
 let ground=null;
 function lay(){
@@ -159,12 +161,13 @@ function draw(){
     text('10 yd',sx(P[sel].x),sy(P[sel].y+1000)-4,'#a3afad',11);text('30 yd',sx(P[sel].x),sy(P[sel].y+3000)-4,'#a3afad',11)}
   const tag=[],z={pet:0,add:1,player:2,boss:3};
   for(const u of [...U].sort((a,b)=>(a.i==sel)-(b.i==sel)||z[a.kind]-z[b.kind])){
-    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),s=u.kind=='boss'?13:u.kind=='player'?8:u.kind=='add'?6:3.5;
+    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),pic=face[u.name],s=u.kind=='boss'?pic?19:13:u.kind=='player'?8:u.kind=='add'?pic?10:6:3.5;
     if(dead(u,t)){g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke();tag.push([u,x,y+20,'#a3afad',1]);continue}
     g.globalAlpha=p.stale?.4:1;
     const f=-p.f/100;g.fillStyle=c;g.beginPath();g.moveTo(x+Math.cos(f)*s*1.75,y+Math.sin(f)*s*1.75);g.lineTo(x+Math.cos(f+1.1)*s,y+Math.sin(f+1.1)*s);g.lineTo(x+Math.cos(f-1.1)*s,y+Math.sin(f-1.1)*s);g.fill();
     g.beginPath();u.kind=='add'?g.rect(x-s*.8,y-s*.8,s*1.6,s*1.6):g.arc(x,y,s,0,7);g.fill();
-    g.strokeStyle=u.i==sel?'#fff':'#14181a';g.lineWidth=u.i==sel?3:1.5;g.stroke();
+    if(pic){g.save();g.clip();const q=u.kind=='add'?s*.8:s;g.drawImage(pic,x-q,y-q,q*2,q*2);g.restore();g.strokeStyle=u.i==sel?'#fff':c;g.lineWidth=u.i==sel?3:2;g.stroke()}
+    else{g.strokeStyle=u.i==sel?'#fff':'#14181a';g.lineWidth=u.i==sel?3:1.5;g.stroke()}
     if(u.role=='tank'||u.role=='healer'){text(u.role=='tank'?'T':'+',x,y+4,'#fff',u.role=='tank'?11:14)}
     if(u.kind=='player'||u.kind=='boss'||u.i==sel)tag.push([u,x,y+s+14,c,p.stale?.4:1]);
     g.globalAlpha=1;
@@ -195,7 +198,7 @@ function current(i){const a=mine[i],k=before(a,t,c=>c.s);if(k<0)return null;cons
 
 // ---- side panel. Names come from the log, so they are always set as text.
 function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
-function bar(u,cls){const i=el('i'),a=el('span','',u.name),b=el('span'),e=el('button',cls,i,a,b);e.style.setProperty('--c',col(u));e.onclick=()=>pick(u.i);return{u,e,i,b}}
+function bar(u,cls){const i=el('i'),a=el('span','',u.name),b=el('span'),e=el('button',cls,i,a,b);e.style.setProperty('--c',col(u));e.onclick=()=>pick(u.i);if(u.kind=='boss'&&R.portraits?.[u.name]){const p=el('img');p.src=R.portraits[u.name];p.alt='';e.prepend(p)}return{u,e,i,b}}
 const foes=U.filter(u=>u.kind=='boss').map(u=>bar(u,'foe'));foes.forEach(x=>$('foes').append(x.e));
 const addLine=el('div');addLine.style.color='var(--add)';$('foes').append(addLine);
 const order={tank:0,healer:1,dps:2};

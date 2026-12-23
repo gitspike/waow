@@ -383,7 +383,7 @@ func replayCmd() *cobra.Command {
 					return err
 				}
 			}
-			r, err := app.WriteReplay(h, c.out, f)
+			r, err := app.WriteReplay(h, func(link string) (*app.Env, error) { return c.env(link, "") }, c.out, f)
 			if err != nil {
 				return err
 			}

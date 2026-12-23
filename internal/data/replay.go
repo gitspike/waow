@@ -151,3 +151,26 @@ func (r *RawReplay) Parse() (*ReplayFile, error) {
 	}
 	return out, nil
 }
+
+// EnemyIcons gives the icon that Warcraft Logs shows for each NPC of a report, by name.
+func EnemyIcons(c *wcl.Client, code string) (map[string]string, error) {
+	var r struct {
+		ReportData struct {
+			Report struct {
+				MasterData struct {
+					Actors []struct {
+						Name string `json:"name"`
+						Icon string `json:"icon"`
+					} `json:"actors"`
+				} `json:"masterData"`
+			} `json:"report"`
+		} `json:"reportData"`
+	}
+	// a report that is still being uploaded can get new enemies, so not forever
+	err := c.Into(`query($c:String!){reportData{report(code:$c){masterData{actors(type:"NPC"){name icon}}}}}`, map[string]any{"c": code}, ttl(30*wcl.Day), &r)
+	out := map[string]string{}
+	for _, a := range r.ReportData.Report.MasterData.Actors {
+		out[a.Name] = a.Icon
+	}
+	return out, err
+}

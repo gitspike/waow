@@ -83,7 +83,9 @@ func (l *Library) page(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This pull is not saved. Fetch it from the start page.", http.StatusNotFound)
 		return
 	}
-	page, err := render.Replay(buildReplay(f))
+	m := buildReplay(f)
+	addPortraits(l.Open, f, m)
+	page, err := render.Replay(m)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
