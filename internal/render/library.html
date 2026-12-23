@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fight replays</title>
+<style>
+:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--hot:#ff6b57;--heal:#6fdc9a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 20px 60px}h1{font-size:30px;margin:0 0 16px}h2{font-size:18px;margin:32px 0 8px}h2 small{color:var(--dim);font-weight:400;font-size:14px;margin-left:8px}
+form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1 1 300px;background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:11px 13px}
+button{background:#2b3538;color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:8px 16px;cursor:pointer}form button{background:var(--ink);color:var(--bg);font-weight:600}button:disabled{opacity:.5;cursor:default}
+#msg{color:var(--dim);min-height:24px;margin:10px 0}#msg.bad{color:var(--hot)}
+.pull{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;background:var(--side);border-left:4px solid var(--c);margin-bottom:3px;color:var(--ink);text-decoration:none}
+h2 a{color:var(--ink);font-weight:400;font-size:14px;margin-left:12px}a.pull:hover{background:#273033}.pull span:first-child{color:var(--dim);font-variant-numeric:tabular-nums}.pull button{padding:4px 12px}.pull em{font-style:normal;color:var(--dim)}
+.links{margin:0 0 8px;color:var(--dim)}.links a{color:var(--ink)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}.head h2{margin:0}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+</style></head><body><main>
+<h1>Fight replays</h1>
+<form id="f"><input id="link" aria-label="Warcraft Logs link" placeholder="Paste a Warcraft Logs link, a report code or CODE:FIGHT" autocomplete="off" autofocus><button id="go">Open</button></form>
+<div id="msg" role="status"></div><div id="report"></div>
+<div id="saved"></div>
+</main><script>{
+const $=id=>document.getElementById(id);
+function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
+const mmss=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+const say=(s,bad)=>{$('msg').textContent=s;$('msg').className=bad?'bad':''};
+async function api(path,body){
+  let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Waow':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)})}catch{throw Error('waow does not answer. Is it still running in the terminal?')}
+  const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+const result=(kill,pct)=>kill?'kill':'wipe'+(pct!=null?' at '+pct.toFixed(0)+'%':'');
+const colour=(e,kill)=>e.style.setProperty('--c',kill?'#6fdc9a':'#ff6b57');
+let busy=false;
+async function job(f){if(busy)return;busy=true;$('go').disabled=true;try{await f()}catch(e){say(e.message,true)}busy=false;$('go').disabled=false}
+
+async function saved(){
+  const list=await api('/api/replays'),by=new Map();for(const m of list){if(!by.has(m.code))by.set(m.code,[]);by.get(m.code).push(m)}
+  const out=[];for(const ms of by.values()){
+    out.push(el('h2','',ms[0].title||ms[0].code,el('small','',new Date(ms[0].start).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))));
+    const names=[...new Set(ms.map(m=>m.fight.name))];const line=el('p','links','Death review: ');names.forEach((n,i)=>{const a=el('a','',n);a.href=`/deaths/${ms[0].code}?boss=${encodeURIComponent(n)}`;line.append(i?', ':'',a)});out.push(line);
+    for(const m of ms.sort((a,b)=>a.fight.id-b.fight.id)){const a=el('a','pull',el('span','',mmss(m.fight.endTime-m.fight.startTime)),el('span','',m.fight.name+' ',el('em','',result(m.fight.kill,m.fight.bossPercentage))),el('em','','fight '+m.fight.id));a.href=`/replay/${m.code}/${m.fight.id}`;colour(a,m.fight.kill);out.push(a)}}
+  $('saved').replaceChildren(...out.length?out:[el('p','','No saved pulls yet. Paste a link above to fetch the first one.')]);
+}
+async function get(link,p,i,n){say(`Fetching ${p.name}, fight ${p.id}${n>1?` (${i+1} of ${n})`:''}…`);return(await api('/api/fetch',{link,fight:p.id})).url}
+function report(link,r){
+  const box=$('report');box.replaceChildren();const by=new Map();for(const p of r.pulls){if(!by.has(p.name))by.set(p.name,[]);by.get(p.name).push(p)}
+  for(const[name,ps]of by){
+    const left=ps.filter(p=>!p.saved),head=el('div','head',el('h2','',name));
+    if(left.length>1){const b=el('button','',`Fetch all ${left.length} (about ${left.length*6} points)`);b.onclick=()=>job(async()=>{try{for(let i=0;i<left.length;i++){await get(link,left[i],i,left.length);left[i].saved=true}say('Done.')}finally{report(link,r);saved()}});head.append(b)}
+    box.append(head);
+    for(const p of ps){const b=el('button','',p.saved?'Open':'Fetch and open');b.onclick=()=>job(async()=>{location.href=await get(link,p,0,1)});
+      const row=el('div','pull',el('span','',mmss(p.duration)),el('span','','Fight '+p.id+' ',el('em','',result(p.kill,p.bossPct))),b);colour(row,p.kill);box.append(row)}}
+}
+$('f').onsubmit=e=>{e.preventDefault();const link=$('link').value.trim();if(!link)return;job(async()=>{
+  say('Looking up the report…');$('report').replaceChildren();const r=await api('/api/report?link='+encodeURIComponent(link));
+  if(r.fight){const p=r.pulls.find(p=>p.id==r.fight)||{id:r.fight,name:'the pull'};location.href=await get(link,p,0,1);return}
+  say('Pick a pull.');report(link,r)})};
+saved().catch(e=>say(e.message,true));
+// after the browser's Back button the page can come back in the middle of a fetch
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}</script></body></html>

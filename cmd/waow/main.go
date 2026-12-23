@@ -10,7 +10,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/http"
 	"os"
+	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 
@@ -347,6 +351,149 @@ func fightCmd() *cobra.Command {
 	return cmd
 }
 
+func replayCmd() *cobra.Command {
+	var c common
+	var fight, port int
+	var noOpen, refresh bool
+	cmd := &cobra.Command{
+		Use:   "replay [report link, code or CODE:FIGHTID]",
+		Short: "Prototype: play a pull on a map. Without a link: a local page with saved pulls and a box to fetch more",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return serveReplays(&c, port, noOpen)
+			}
+			code, id, err := app.ParseKill(args[0])
+			if err != nil {
+				return err
+			}
+			if fight == 0 {
+				fight = id
+			}
+			h := home.Find()
+			f, err := app.SavedReplay(h, code, fight)
+			if err != nil {
+				return err
+			}
+			var e *app.Env
+			if f == nil || refresh {
+				if e, err = c.env(args[0], ""); err != nil {
+					return err
+				}
+				if f, err = e.FetchReplay(code, fight, refresh); err != nil {
+					return err
+				}
+			}
+			r, err := app.WriteReplay(h, c.out, f)
+			if err != nil {
+				return err
+			}
+			if c.json {
+				printJSON(r)
+			} else {
+				fmt.Printf("\n== %s · fight %d · %.0f s\n", r.Boss, r.FightID, r.Duration)
+				for _, m := range r.Moments {
+					fmt.Printf("  %d:%02d  %-5s  %s\n", m.T/60000, m.T/1000%60, m.Kind, m.Text)
+				}
+				fmt.Printf("  replay: %s\n", r.File)
+			}
+			if e != nil {
+				footer(e, c.json)
+			}
+			return nil
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&c.flavor, "flavor", "", "WoW flavor: retail, classic, fresh, sod, forever (default: from the log link or profile.json)")
+	f.BoolVar(&c.json, "json", false, "print the moments and the file path as JSON")
+	f.StringVar(&c.out, "out", "", "write to this folder, or to this file if it ends in .html (default: <tool home>/reports)")
+	f.IntVar(&fight, "fight", 0, "fight ID (default: from the link)")
+	f.BoolVar(&refresh, "refresh", false, "read the pull from Warcraft Logs again, also if it is saved")
+	f.IntVar(&port, "port", 8737, "port of the local page")
+	f.BoolVar(&noOpen, "no-open", false, "do not open the local page in the browser")
+	return cmd
+}
+
+// serveReplays runs the local page until Ctrl+C. It listens on this computer only.
+func serveReplays(c *common, port int, noOpen bool) error {
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return fmt.Errorf("%w (is the page already open? Or give another --port)", err)
+	}
+	h := home.Find()
+	lib := &app.Library{Home: h, Open: func(link string) (*app.Env, error) { return c.env(link, "") }}
+	url := "http://" + ln.Addr().String()
+	fmt.Printf("Replays: %s\n  saved pulls: %s\n  Ctrl+C to stop\n", url, h.Replays)
+	if !noOpen {
+		openBrowser(url)
+	}
+	srv := &http.Server{Handler: lib.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	return srv.Serve(ln)
+}
+
+func openBrowser(url string) {
+	name, args := "xdg-open", []string{url}
+	switch runtime.GOOS {
+	case "darwin":
+		name = "open"
+	case "windows":
+		name, args = "rundll32", []string{"url.dll,FileProtocolHandler", url}
+	}
+	_ = exec.Command(name, args...).Start()
+}
+
+func deathsCmd() *cobra.Command {
+	var c common
+	var boss string
+	var all bool
+	cmd := &cobra.Command{
+		Use:   "deaths <report link, code or CODE:FIGHTID>",
+		Short: "Prototype: why players died, over all pulls of a boss, and what comes back",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			code, fight, err := app.ParseKill(args[0])
+			if err != nil {
+				return err
+			}
+			e, err := c.env(args[0], "")
+			if err != nil {
+				return err
+			}
+			r, err := e.Deaths(code, fight, boss)
+			if err != nil {
+				return err
+			}
+			if c.json {
+				printJSON(r)
+				footer(e, true)
+				return nil
+			}
+			fmt.Printf("\n== %s · %d pulls · %d deaths\n", r.Boss, len(r.Pulls), len(r.Deaths))
+			for _, p := range r.Patterns {
+				fmt.Printf("  - %s\n", p)
+			}
+			for _, d := range r.Deaths {
+				if d.Late && !all {
+					continue
+				}
+				fmt.Printf("\nFight %d, %d:%02d: %s (%s), %s by %s [%s]\n", d.FightID, d.T/60000, d.T/1000%60, d.Name, d.Role, d.Ability, d.Killer, d.Verdict)
+				for _, f := range d.Facts {
+					fmt.Printf("    %s\n", f)
+				}
+			}
+			fmt.Println("\nRun `waow replay` to see this as a page with links to each moment.")
+			footer(e, false)
+			return nil
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&c.flavor, "flavor", "", "WoW flavor: retail, classic, fresh, sod, forever (default: from the log link or profile.json)")
+	f.BoolVar(&c.json, "json", false, "print as JSON")
+	f.StringVar(&boss, "boss", "", "boss name, or part of it (default: the boss of the fight in the link)")
+	f.BoolVar(&all, "all", false, "also show the deaths after the first four of a pull")
+	return cmd
+}
+
 func watchCmd() *cobra.Command {
 	var c common
 	var player, spec string
@@ -489,7 +636,7 @@ func main() {
 		charCmd("overview", "Parses per boss, all raids", false, false),
 		charCmd("compare", "One kill against the top players of the same class and spec", true, false),
 		charCmd("zone", "compare for every boss in a raid", false, true),
-		rosterCmd(), fightCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
+		rosterCmd(), fightCmd(), replayCmd(), deathsCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
 	)
 	if err := root.Execute(); err != nil {
 		var nd *app.ErrNoData
