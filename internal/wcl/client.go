@@ -130,6 +130,7 @@ func (c *Client) Cached(q string, vars map[string]any) bool {
 type Opts struct {
 	TTL     time.Duration // Forever (default), Skip, or a duration
 	Refresh bool          // skip the cache read, still write the answer
+	NoStore bool          // use a cached answer, but do not write a new one (the caller keeps the data)
 }
 
 // Query runs a GraphQL query and returns the raw JSON of the "data" field.
@@ -200,7 +201,7 @@ func (c *Client) Query(q string, vars map[string]any, o *Opts) (json.RawMessage,
 		}
 		return nil, Errorf("%s", e)
 	}
-	if ttl != Skip {
+	if ttl != Skip && (o == nil || !o.NoStore) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
 			_ = os.WriteFile(path, env.Data, 0o644)
 		}

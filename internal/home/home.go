@@ -5,6 +5,7 @@
 //	  .env           WCL_CLIENT_ID, WCL_CLIENT_SECRET (your own API keys)
 //	  profile.json   flavor, region, server, guild, characters (aliases such as "main")
 //	  cache/         API responses, one folder per Warcraft Logs site
+//	  replays/       saved pulls for `waow replay`, and the raw API answers in raw/
 //	  reports/       Markdown reports written by the commands (default place; --out writes elsewhere)
 //
 // Everything else is up to the user or their agent: scratch folders per analysis, notes, any
@@ -49,13 +50,13 @@ type Profile struct {
 }
 
 type Home struct {
-	Path, Cache, Reports, Flavors, EnvFile, ProfileFile string
+	Path, Cache, Reports, Replays, Flavors, EnvFile, ProfileFile string
 }
 
 func New(path string) *Home {
 	return &Home{
 		Path: path, Cache: filepath.Join(path, "cache"), Reports: filepath.Join(path, "reports"),
-		Flavors: filepath.Join(path, "flavors"),
+		Flavors: filepath.Join(path, "flavors"), Replays: filepath.Join(path, "replays"),
 		EnvFile: filepath.Join(path, ".env"), ProfileFile: filepath.Join(path, Marker),
 	}
 }
