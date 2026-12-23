@@ -134,6 +134,20 @@ func (e *Env) FetchReplay(code string, fight int, refresh bool) (*data.ReplayFil
 	return r, err
 }
 
+// SavedFloor gives the ground that units walked on in all saved pulls of a boss, from all reports.
+func SavedFloor(h *home.Home, boss string) *analysis.Floor {
+	var pulls []*analysis.Replay
+	for _, m := range data.ListReplays(h.Replays) {
+		if m.Fight.Name != boss {
+			continue
+		}
+		if f, err := data.LoadReplay(h.Replays, m.Code, m.Fight.ID); err == nil {
+			pulls = append(pulls, buildReplay(f))
+		}
+	}
+	return analysis.WalkedFloor(pulls)
+}
+
 // ReplayModel gives a pull as units, casts and moments, and fetches it if it is not saved.
 func (e *Env) ReplayModel(code string, fight int) (*analysis.Replay, error) {
 	f, err := e.FetchReplay(code, fight, false)
@@ -174,8 +188,10 @@ func SavedReplay(h *home.Home, code string, fight int) (*data.ReplayFile, error)
 }
 
 // WriteReplay writes a pull as one HTML file that plays without waow and without a network.
-func WriteReplay(h *home.Home, out string, f *data.ReplayFile) (*ReplayResult, error) {
+func WriteReplay(h *home.Home, open func(link string) (*Env, error), out string, f *data.ReplayFile) (*ReplayResult, error) {
 	r, m := buildReplay(f), f.Meta
+	r.Floor = SavedFloor(h, m.Fight.Name)
+	addPortraits(open, f, r)
 	page, err := render.Replay(r)
 	if err != nil {
 		return nil, err

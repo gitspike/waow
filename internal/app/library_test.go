@@ -73,7 +73,8 @@ func TestLibrary(t *testing.T) {
 	if c, _ := do("GET", "/replay/"+code+"/55", local, "", ""); c != 404 {
 		t.Errorf("not saved: %d", c)
 	}
-	if c, b := do("POST", "/api/fetch", local, "1", `{"link":"`+code+`","fight":54}`); c != 200 || !strings.Contains(b, "/replay/"+code+"/54") || opened != 0 {
+	before := opened
+	if c, b := do("POST", "/api/fetch", local, "1", `{"link":"`+code+`","fight":54}`); c != 200 || opened != before || !strings.Contains(b, "/replay/"+code+"/54") {
 		t.Errorf("a saved pull must not use the API: %d %s, opened %d", c, b, opened)
 	}
 	if c, b := do("POST", "/api/fetch", local, "1", `{"link":"`+code+`","fight":55}`); c != 400 || !strings.Contains(b, "no keys") {

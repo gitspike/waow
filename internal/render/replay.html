@@ -9,7 +9,7 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;di
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line)}
 h1{font-size:20px;margin:0}header span{color:var(--dim)}header a{color:var(--ink)}#link{margin-left:auto}
 #map{position:relative;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
-#note{position:absolute;left:12px;bottom:10px;color:var(--dim);font-size:13px;pointer-events:none;max-width:60ch}
+#legend{position:absolute;left:12px;bottom:10px;max-width:60ch;background:#14181ae6;border-radius:4px;padding:4px 10px;font-size:13px;color:var(--dim)}#legend summary{cursor:pointer;color:var(--ink)}
 aside{background:var(--side);overflow-y:auto;padding:12px 14px}
 #left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .tabs{display:flex;gap:4px;margin:0 0 8px}.tabs button{flex:1;background:none;border:0;border-bottom:3px solid var(--line);color:var(--dim);font:inherit;font-weight:600;padding:6px;cursor:pointer}.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
@@ -23,12 +23,14 @@ h2{font-size:14px;margin:16px 0 6px;color:var(--dim);font-weight:600}h2:first-ch
 .foe,.row{position:relative;display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:#273033;color:var(--ink);font:inherit;text-align:left;padding:4px 8px;margin-bottom:3px;border-radius:3px;overflow:hidden;cursor:pointer}
 .row i,.foe i{position:absolute;inset:0;transform-origin:left;opacity:.32;background:var(--c)}
 .row span,.foe span{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row span+span,.foe span+span{flex:none;color:var(--dim)}
-.foe{display:block}.foe span{display:block}
+.foe{display:block}.foe img{position:relative;z-index:1;float:left;width:36px;height:36px;border-radius:3px;margin:1px 8px 1px -3px}.foe span{display:block}
 .sel{outline:2px solid var(--ink);outline-offset:-2px}.dead{opacity:.45}
 .row{font-size:13px;padding:2px 7px;margin-bottom:2px}
 #moments{flex:1;min-height:0;overflow-y:auto}#moments button{display:grid;grid-template-columns:44px 1fr;gap:6px;width:100%;background:none;border:0;border-left:3px solid var(--c);color:var(--ink);font:inherit;text-align:left;padding:5px 8px;cursor:pointer}
 #moments button:hover{background:#273033}#moments button.now{background:#314044}#moments b{font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums}
-#info{color:var(--dim)}#info strong{color:var(--ink)}#info{max-height:45%;overflow-y:auto;flex:none}#info ul{margin:4px 0;padding-left:18px;font-size:13px}
+#info{color:var(--dim)}#info strong{color:var(--ink)}#info .tg{margin:6px 0;padding:6px 8px;background:#273033;border-radius:4px}.tl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px;padding:2px 0;align-items:baseline;color:var(--ink)}.tl>span{color:var(--dim);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#1c2224;border:1px solid var(--line);border-radius:3px;color:var(--ink);font:inherit;font-size:13px;padding:1px 7px;margin:0 4px 3px 0;cursor:pointer}.chip b{font-weight:600}.chip img{width:16px;height:16px;border-radius:2px;margin-left:-4px}
+#info{max-height:55%;overflow-y:auto;flex:none}#info ul{margin:4px 0;padding-left:18px;font-size:13px}
 footer{grid-column:1/-1;border-top:1px solid var(--line);padding:8px 16px 12px}
 #bar{position:relative;height:34px;cursor:pointer;touch-action:none}
 #bar>*{position:absolute;pointer-events:none}#rail{left:0;right:0;top:14px;height:6px;background:var(--line);border-radius:3px}
@@ -42,7 +44,7 @@ label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outl
 @media(max-width:1000px){html,body{height:auto}body{display:block;overflow:auto}#map{height:55vh}aside{border:0!important}#right{height:75vh}#frames{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}}
 </style></head><body>
 <header><a id="home" href="/" hidden>All replays</a><a id="review" hidden>Death review</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
-<div id="map"><canvas id="cv"></canvas><div id="note"></div></div>
+<div id="map"><canvas id="cv"></canvas><details id="legend"><summary>Legend</summary><div id="note"></div></details></div>
 <footer>
 <div id="bar"><div id="rail"></div><div id="done"></div></div>
 <div class="ctl"><button id="play">Play</button><span id="clock"></span>
@@ -51,7 +53,7 @@ label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outl
 <label><input type="checkbox" id="names" checked>Names</label><label><input type="checkbox" id="spells" checked>Spells</label>
 <label><input type="checkbox" id="aggro" checked>Enemy targets</label><label><input type="checkbox" id="trails" checked>Trails</label>
 <label><input type="checkbox" id="pets">Pets</label>
-<label><input type="checkbox" id="areas">Player areas</label><label><input type="checkbox" id="debuffs" checked>Debuffs</label></div>
+<label><input type="checkbox" id="floor" checked>Floor</label><label><input type="checkbox" id="areas">Player areas</label><label><input type="checkbox" id="debuffs" checked>Debuffs</label></div>
 </footer>
 <aside id="right">
 <div class="tabs"><button id="tablog" aria-pressed="true">Log</button><button id="tabmom" aria-pressed="false">Moments</button></div>
@@ -101,6 +103,20 @@ const shown=u=>alive(u,t)&&(u.kind!='pet'||$('pets').checked);
 const targetNow=i=>R.targets.find(x=>x.u==i&&t>=x.s&&t<=x.e);
 const hpAt=u=>dead(u,t)?0:pos(u,t)?.hp??0;
 
+// ---- portraits of the enemies
+const face={};for(const n in R.portraits||{}){const i=new Image();i.onload=()=>{face[n]=i;paint()};i.src=R.portraits[n]}
+// ---- floor: the ground that units walked on in the saved pulls of this boss
+let ground=null;
+function lay(){
+  const f=R.floor;if(!f)return;const b=atob(f.cells),z=4,c=document.createElement('canvas'),o=c.getContext('2d');c.width=f.w*z;c.height=f.h*z;
+  const at=(x,y)=>x<0||y<0||x>=f.w||y>=f.h?0:b.charCodeAt(y*f.w+x),im=o.createImageData(c.width,c.height);
+  for(let py=0;py<c.height;py++)for(let px=0;px<c.width;px++){
+    // smooth between cells, so the edge is a line and not steps
+    const fx=(px+.5)/z-.5,fy=(c.height-py-.5)/z-.5,x=Math.floor(fx),y=Math.floor(fy),u=fx-x,v=fy-y;let n=0,s=0;
+    for(const[i,j,w]of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const q=at(x+i,y+j);n+=w*(q?1:0);s+=w*q}
+    if(n<.5)continue;const e=n<.95,l=s/n/255,k=(py*c.width+px)*4;
+    im.data[k]=e?122:38+62*l*l;im.data[k+1]=e?138:46+58*l*l;im.data[k+2]=e?130:46+40*l*l;im.data[k+3]=255}
+  o.putImageData(im,0,0);ground=c}
 // ---- map
 const cv=$('cv'),g=cv.getContext('2d');
 function fit(){
@@ -116,7 +132,8 @@ function ring(p,yd,c){g.strokeStyle=c;g.lineWidth=1;g.setLineDash([4,5]);g.begin
 function draw(){
   g.clearRect(0,0,W,H);
   const step=1000,l=view.x-W/2/view.k,r=view.x+W/2/view.k,b=view.y-H/2/view.k,tp=view.y+H/2/view.k;
-  g.strokeStyle='#222a2d';g.lineWidth=1;g.beginPath();
+  if(ground&&$('floor').checked){const f=R.floor;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(ground,sx(f.x-R.origin[0]),sy(f.y-R.origin[1]+f.h*f.cell),f.w*f.cell*view.k,f.h*f.cell*view.k)}
+  g.strokeStyle=ground&&$('floor').checked?'#ffffff12':'#222a2d';g.lineWidth=1;g.beginPath();
   if(step*view.k>8){for(let x=Math.ceil(l/step)*step;x<r;x+=step){g.moveTo(sx(x),0);g.lineTo(sx(x),H)}
   for(let y=Math.ceil(b/step)*step;y<tp;y+=step){g.moveTo(0,sy(y));g.lineTo(W,sy(y))}}g.stroke();
   const P=U.map(u=>shown(u)?pos(u,t):null);
@@ -135,6 +152,7 @@ function draw(){
     const odd=x.by=='melee'&&U[x.v].kind=='player'&&U[x.v].role!='tank';
     g.globalAlpha=U[x.u].kind=='boss'||odd?.95:.4;line(P[x.u],P[x.v],odd?'#ffd84d':'#ff6b57',U[x.u].kind=='boss'?2.5:1.5,x.by=='cast'?[3,5]:[])}
   g.globalAlpha=1;
+  if(sel>=0&&U[sel].kind=='player'&&P[sel]&&!dead(U[sel],t)){const a=aimAt(sel);if(a&&a.ago<=HOLD&&P[a.v])line(P[sel],P[a.v],U[a.v].kind=='player'?'#6fdc9a':'#fff',2,[7,5])}
   if($('spells').checked)for(let i=before(R.casts,t,c=>c.s);i>=0&&R.casts[i].s>t-10500;i--){
     const c=R.casts[i];if(!c.f||t<c.e||t>c.e+450||c.t<0||c.t==c.u||!P[c.u]||!P[c.t])continue;
     const heal=U[c.u].kind=='player'&&U[c.t].kind=='player';
@@ -146,12 +164,13 @@ function draw(){
     text('10 yd',sx(P[sel].x),sy(P[sel].y+1000)-4,'#a3afad',11);text('30 yd',sx(P[sel].x),sy(P[sel].y+3000)-4,'#a3afad',11)}
   const tag=[],z={pet:0,add:1,player:2,boss:3};
   for(const u of [...U].sort((a,b)=>(a.i==sel)-(b.i==sel)||z[a.kind]-z[b.kind])){
-    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),s=u.kind=='boss'?13:u.kind=='player'?8:u.kind=='add'?6:3.5;
+    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),pic=face[u.name],s=u.kind=='boss'?pic?19:13:u.kind=='player'?8:u.kind=='add'?pic?10:6:3.5;
     if(dead(u,t)){g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke();tag.push([u,x,y+20,'#a3afad',1]);continue}
     g.globalAlpha=p.stale?.4:1;
     const f=-p.f/100;g.fillStyle=c;g.beginPath();g.moveTo(x+Math.cos(f)*s*1.75,y+Math.sin(f)*s*1.75);g.lineTo(x+Math.cos(f+1.1)*s,y+Math.sin(f+1.1)*s);g.lineTo(x+Math.cos(f-1.1)*s,y+Math.sin(f-1.1)*s);g.fill();
     g.beginPath();u.kind=='add'?g.rect(x-s*.8,y-s*.8,s*1.6,s*1.6):g.arc(x,y,s,0,7);g.fill();
-    g.strokeStyle=u.i==sel?'#fff':'#14181a';g.lineWidth=u.i==sel?3:1.5;g.stroke();
+    if(pic){g.save();g.clip();const q=u.kind=='add'?s*.8:s;g.drawImage(pic,x-q,y-q,q*2,q*2);g.restore();g.strokeStyle=u.i==sel?'#fff':c;g.lineWidth=u.i==sel?3:2;g.stroke()}
+    else{g.strokeStyle=u.i==sel?'#fff':'#14181a';g.lineWidth=u.i==sel?3:1.5;g.stroke()}
     if(u.role=='tank'||u.role=='healer'){text(u.role=='tank'?'T':'+',x,y+4,'#fff',u.role=='tank'?11:14)}
     if(u.kind=='player'||u.kind=='boss'||u.i==sel)tag.push([u,x,y+s+14,c,p.stale?.4:1]);
     g.globalAlpha=1;
@@ -182,7 +201,7 @@ function current(i){const a=mine[i],k=before(a,t,c=>c.s);if(k<0)return null;cons
 
 // ---- side panel. Names come from the log, so they are always set as text.
 function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
-function bar(u,cls){const i=el('i'),a=el('span','',u.name),b=el('span'),e=el('button',cls,i,a,b);e.style.setProperty('--c',col(u));e.onclick=()=>pick(u.i);return{u,e,i,b}}
+function bar(u,cls){const i=el('i'),a=el('span','',u.name),b=el('span'),e=el('button',cls,i,a,b);e.style.setProperty('--c',col(u));e.onclick=()=>pick(u.i);if(u.kind=='boss'&&R.portraits?.[u.name]){const p=el('img');p.src=R.portraits[u.name];p.alt='';e.prepend(p)}return{u,e,i,b}}
 const foes=U.filter(u=>u.kind=='boss').map(u=>bar(u,'foe'));foes.forEach(x=>$('foes').append(x.e));
 const addLine=el('div');addLine.style.color='var(--add)';$('foes').append(addLine);
 const order={tank:0,healer:1,dps:2};
@@ -194,6 +213,38 @@ if(!mom.length)$('moments').textContent='None found.';
 function pick(i){sel=sel==i?-1:i;if(sel>=0)tab(true);paint()}
 function tab(log){$('logbox').hidden=!log;$('moments').hidden=log;$('tablog').setAttribute('aria-pressed',log);$('tabmom').setAttribute('aria-pressed',!log)}
 $('tablog').onclick=()=>tab(true);$('tabmom').onclick=()=>tab(false);
+// who a player acts on: targeted spells, and auto attacks and shots from the logs of the enemies
+const aim=U.map(()=>[]);for(const c of R.casts)if(c.f&&c.t>=0&&c.t!=c.u&&U[c.u].kind=='player')aim[c.u].push([c.e,c.t]);
+U.forEach((u,i)=>{if(u.kind=='boss'||u.kind=='add')for(const e of u.log||[])if(e[1]==DMG&&e[2]>=0&&U[e[2]].kind=='player'&&['Melee','Auto Shot','Shoot'].includes(R.abilities[e[3]]))aim[e[2]].push([e[0],i])});
+for(const a of aim)a.sort((x,y)=>x[0]-y[0]);
+const HOLD=6000; // ms: later than this, the last target is only the last one that was seen
+function aimAt(i){const a=aim[i],k=before(a,t,x=>x[0]);return k<0?null:{v:a[k][1],ago:t-a[k][0]}}
+// the targets of an enemy up to now, one row for each change
+function held(i){const out=[];for(const x of R.targets){if(x.u!=i||x.s>t)continue;const l=out.at(-1),e=Math.min(x.e,t);if(l&&l.v==x.v){l.e=e;l.on+=e-x.s}else out.push({v:x.v,s:x.s,e,on:e-x.s,by:x.by})}return out}
+function chip(i,extra=''){const u=U[i],b=el('button','chip');if(R.portraits?.[u.name]){const p=el('img');p.src=R.portraits[u.name];p.alt='';b.append(p)}
+  const n=el('b','',label(u));n.style.color=col(u);b.append(n,extra?' '+extra:'');b.dataset.u=i;return b}
+const line2=(name,...kids)=>el('div','tl',el('span','',name),el('div','',...kids));
+function targets(u){
+  const box=el('div','tg');
+  if(u.kind=='player'){
+    const a=aimAt(u.i),now=a&&a.ago<=HOLD;
+    box.append(line2(now?U[a.v].kind=='player'?'Healing or helping':'Attacking':'Last target',...a?[chip(a.v,now?'':mmss(t-a.ago))]:['none seen yet']));
+    if(a&&U[a.v].kind!='player'){const x=targetNow(a.v);if(x&&x.v!=u.i)box.append(line2('Which is on',chip(x.v)))}
+    const on=dead(u,t)?[]:R.targets.filter(x=>x.v==u.i&&t>=x.s&&t<=x.e);
+    box.append(line2('Has aggro of',...on.length?on.map(x=>chip(x.u,x.by=='cast'?'(casts)':'')):['no enemy']));
+  }else if(u.kind=='boss'||u.kind=='add'){
+    const h=held(u.i),l=h.at(-1),now=targetNow(u.i);
+    box.append(line2(now?now.by=='cast'?'Casts on':'Hits':'Last target',...l?[chip(l.v,now?`for ${Math.max(1,Math.round((t-l.s)/1000))} s`:mmss(l.e))]:['none seen yet']));
+    if(h.length>1){const sum={};let all=0;for(const x of h){sum[x.v]=(sum[x.v]||0)+x.on;all+=x.on}
+      box.append(line2('So far',Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([v,n])=>`${nameOf(+v)} ${Math.round(100*n/(all||1))}%`).join(', ')));
+      box.append(line2('Changes',...h.slice(-4).reverse().map(x=>{const b=el('button','chip',mmss(x.s)+' → '+nameOf(x.v));b.dataset.t=x.s;return b})))}
+    const by=U.filter(x=>x.kind=='player'&&!dead(x,t)&&(a=>a&&a.v==u.i&&a.ago<=HOLD)(aimAt(x.i)));
+    box.append(line2('Targeted by',by.length?by.length+(by.length==1?' player':' players'):'nobody'));
+  }
+  return box;
+}
+// pointerdown, because the panel is made again while the replay plays
+$('info').onpointerdown=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.u){sel=+b.dataset.u;paint()}else{toggle(false);seek(+b.dataset.t)}};
 const clock=v=>mmss(v)+'.'+Math.floor(v%1000/100);
 function top3(rows,by){const m={};let n=0;for(const e of rows){n+=e[4];m[by(e)]=(m[by(e)]||0)+e[4]}
   return[n,Object.entries(m).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' '+num(x[1])).join(', ')]}
@@ -204,8 +255,8 @@ function info(){
   const u=U[sel],p=alive(u,t)?pos(u,t):null,log=u.log||[];
   box.append(el('strong','',label(u)),' '+[u.spec,u.class,u.role].filter(Boolean).join(' · '));
   if(p){const d=U.filter(x=>x.kind=='boss'&&x.i!=sel&&!dead(x,t)).map(x=>[x,pos(x,t)]).filter(x=>x[1]).map(([x,q])=>[x.name,Math.hypot(q.x-p.x,q.y-p.y)/100]).sort((a,b)=>a[1]-b[1])[0];
-    const by=R.targets.filter(x=>x.v==sel&&t>=x.s&&t<=x.e).map(x=>nameOf(x.u));
-    const s=[d&&`${d[1].toFixed(0)} yd from ${d[0]}`,by.length&&'targeted by '+by.join(', '),p.stale&&'position is an estimate now'].filter(Boolean).join(' · ');if(s)box.append(el('div','',s))}
+    const s=[d&&`${d[1].toFixed(0)} yd from ${d[0]}`,p.stale&&'position is an estimate now'].filter(Boolean).join(' · ');if(s)box.append(el('div','',s))}
+  if(u.kind!='pet')box.append(targets(u));
   const last=before(log,t,e=>e[0]),ten=[];for(let i=last;i>=0&&log[i][0]>t-10000;i--)ten.push(log[i]);
   const [d,dt]=top3(ten.filter(e=>e[1]==DMG),e=>R.abilities[e[3]]),[h,ht]=top3(ten.filter(e=>e[1]==HEAL),e=>nameOf(e[2]));
   box.append(el('div','',`Last 10 s: took ${num(d)}${dt?' ('+dt+')':''}`),el('div','',`healed ${num(h)}${ht?' ('+ht+')':''}`));
@@ -255,7 +306,7 @@ function toggle(v=!playing){if(v&&t>=R.duration)t=0;playing=v;$('play').textCont
 function tick(now){if(!playing)return;if(last)t+=Math.min(100,now-last)*speed;last=now;if(t>=R.duration){t=R.duration;toggle(false);paint();return}paint(false);requestAnimationFrame(tick)}
 
 $('play').onclick=()=>toggle();$('speed').onchange=e=>speed=+e.target.value;$('fit').onclick=()=>{fit();paint()};
-for(const i of['names','spells','aggro','trails','pets','areas','debuffs','fd','fh','fc','fb'])$(i).onchange=()=>paint();
+for(const i of['names','spells','aggro','trails','pets','floor','areas','debuffs','fd','fh','fc','fb'])$(i).onchange=()=>paint();
 const scrub=e=>{const b=$('bar').getBoundingClientRect();seek((e.clientX-b.left)/b.width*R.duration)};
 $('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);scrub(e)};$('bar').onpointermove=e=>{if(e.buttons)scrub(e)};
 let drag=null;
@@ -273,8 +324,9 @@ function size(){const b=$('map').getBoundingClientRect(),d=devicePixelRatio||1;W
 $('home').hidden=$('review').hidden=!location.protocol.startsWith('http');$('review').href=`/deaths/${R.code}?boss=${encodeURIComponent(R.boss)}`;document.title=R.boss+' replay';$('title').textContent=R.boss;
 $('sub').textContent=`Fight ${R.fight} · ${mmss(R.duration)} · `+(R.kill?'kill':'wipe'+(R.bossPct!=null?` at ${R.bossPct}%`:''));
 $('link').href=`https://${R.host}/reports/${R.code}#fight=${R.fight}`;
-$('note').textContent='Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. White ring: a big defensive is on. Squares: debuffs.';
+const note=()=>$('note').textContent=(R.floor?`Lighter ground: where units walked in ${R.floor.pulls} saved ${R.floor.pulls==1?'pull':'pulls'}. Dark can be a wall, or a place where nobody went. `:'')+'Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. Dashed line: the target of the selected player, from the last spell or swing. White ring: a big defensive is on. Squares: debuffs.';note();
 const h=/[#&]t=(\d+)/.exec(location.hash);if(h)t=Math.min(R.duration,h[1]*1000);
 const hu=/[#&]u=(\d+)/.exec(location.hash);if(hu&&U[hu[1]])sel=+hu[1];
+lay();if(!R.floor&&location.protocol.startsWith('http'))fetch('/api/floor?boss='+encodeURIComponent(R.boss),{headers:{'X-Waow':'1'}}).then(r=>r.json()).then(f=>{if(f){R.floor=f;lay();note();paint()}}).catch(()=>{});
 size();const ro=new ResizeObserver(size);ro.observe($('map'));
 }</script></body></html>

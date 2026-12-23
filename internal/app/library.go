@@ -33,6 +33,9 @@ func (l *Library) Handler() http.Handler {
 	mux.HandleFunc("GET /replay/{code}/{fight}", l.page)
 	mux.HandleFunc("GET /deaths/{code}", l.deaths)
 	mux.HandleFunc("GET /api/replays", func(w http.ResponseWriter, r *http.Request) { reply(w, data.ListReplays(l.Home.Replays), nil) })
+	mux.HandleFunc("GET /api/floor", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, SavedFloor(l.Home, r.URL.Query().Get("boss")), nil)
+	})
 	mux.HandleFunc("GET /api/report", l.report)
 	mux.HandleFunc("POST /api/fetch", l.fetch)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +83,9 @@ func (l *Library) page(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This pull is not saved. Fetch it from the start page.", http.StatusNotFound)
 		return
 	}
-	page, err := render.Replay(buildReplay(f))
+	m := buildReplay(f)
+	addPortraits(l.Open, f, m)
+	page, err := render.Replay(m)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

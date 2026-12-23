@@ -55,7 +55,7 @@ func (p *replayPage) url(path string) (string, error) {
 }
 
 func answers(url string) bool {
-	c := http.Client{Timeout: 5 * time.Second}
+	c := http.Client{Timeout: 10 * time.Second} // the first view of a pull also reads its pictures
 	r, err := c.Get(url)
 	if err != nil {
 		return false
