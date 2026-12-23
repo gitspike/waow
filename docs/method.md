@@ -1,5 +1,13 @@
 # Method: how to judge a player or a pull
 
+## No assumptions: every claim needs log numbers
+- Give the number, what it is compared with, and the kill. Example: "Starfire 8.4 casts per minute; the 3 top players 12–14; Anara kill".
+- If the log cannot show something, say so. Examples: why a player stopped casting, what they were assigned, which talents they have, how a spell works in this flavor. Name the data that would settle it.
+- Do not give guide or class knowledge as advice unless top players' logs show the same.
+- Check a surprising result against a second data source before you report it.
+
+Why: a buff table can miss a form or stance that a player took before the pull. Example from 2026-12-22: a Balance Druid's buff table showed Moonkin Form on 4 of 13 kills, but the Moonkin Aura that the druid gave to the raid was in the log on all 13. A "not used" finding from the buff table alone was wrong.
+
 ## Benchmark against real data, not guides
 - Judge a player against the top-ranked players of the same class and spec, on the same boss (`compare`).
 - Judge a pull against kills of the same boss by other raids (`fight`).

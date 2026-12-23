@@ -28,6 +28,9 @@ const TokenURL = "https://www.warcraftlogs.com/oauth/token"
 
 type Error struct{ Msg string }
 
+// ErrRateLimit means the points of this hour are used up.
+var ErrRateLimit = &Error{"Rate limit reached (points per hour used up). Wait and re-run; cached data is kept."}
+
 func (e *Error) Error() string { return e.Msg }
 
 func Errorf(format string, a ...any) error { return &Error{fmt.Sprintf(format, a...)} }
@@ -118,6 +121,12 @@ func (c *Client) CachePath(q string, vars map[string]any) string {
 	return filepath.Join(c.CacheDir, "q", c.Host, hex.EncodeToString(sum[:])[:32]+".json")
 }
 
+// Cached tells if an answer with no expiry is on disk, so the query costs no points.
+func (c *Client) Cached(q string, vars map[string]any) bool {
+	_, err := os.Stat(c.CachePath(q, vars))
+	return err == nil
+}
+
 type Opts struct {
 	TTL     time.Duration // Forever (default), Skip, or a duration
 	Refresh bool          // skip the cache read, still write the answer
@@ -161,7 +170,7 @@ func (c *Client) Query(q string, vars map[string]any, o *Opts) (json.RawMessage,
 		raw, _ = io.ReadAll(resp.Body)
 		resp.Body.Close()
 		if resp.StatusCode == 429 {
-			return nil, Errorf("Rate limit reached (points per hour used up). Wait and re-run; cached data is kept.")
+			return nil, ErrRateLimit
 		}
 		if resp.StatusCode >= 500 && attempt < 2 {
 			time.Sleep(time.Duration(2*(attempt+1)) * time.Second)

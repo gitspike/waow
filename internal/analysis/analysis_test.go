@@ -86,3 +86,27 @@ func TestCompareFindsMissedCooldown(t *testing.T) {
 		t.Errorf("missing Bloodthirst rotation finding: %+v", res.Findings)
 	}
 }
+
+func TestPartialReferences(t *testing.T) {
+	me := prof("Me", 600, 300, nil, nil)
+	me.TakenPS, me.Deaths = 500, []int{120}
+	top := prof("A", 1200, 300, nil, nil)
+	top.Partial = true
+	res := Compare(me, []Profile{top}, NewBuffWords(nil, nil))
+	for _, f := range res.Findings {
+		if f.Kind == "damage_taken" || strings.Contains(f.Text, "top players died") {
+			t.Errorf("finding from data that was not read: %s", f.Text)
+		}
+	}
+	if res.NDefense != 0 || res.Findings[0].Kind != "death" {
+		t.Errorf("own death must stay a finding: %+v", res)
+	}
+}
+
+func TestAbilityName(t *testing.T) {
+	for in, want := range map[string]string{"Cleave (Rank 5)": "Cleave", "Cleave": "Cleave", "Gift of the Wild (Rank 2)": "Gift of the Wild", "Form (Bear)": "Form (Bear)"} {
+		if got := abilityName(in); got != want {
+			t.Errorf("abilityName(%s) = %s", in, got)
+		}
+	}
+}

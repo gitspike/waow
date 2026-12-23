@@ -49,6 +49,18 @@ type zoneIn struct {
 	flavorIn
 }
 
+type rosterIn struct {
+	Report  string   `json:"report" jsonschema:"Warcraft Logs report link or code"`
+	Players []string `json:"players,omitempty" jsonschema:"only these raiders; part of the name is enough (default: all but tanks)"`
+	Boss    string   `json:"boss,omitempty" jsonschema:"only this boss"`
+	Worst   int      `json:"worst,omitempty" jsonschema:"bosses per player, lowest parse first (default 3)"`
+	Top     int      `json:"top,omitempty" jsonschema:"how many top players to compare with (default 3)"`
+	Run     bool     `json:"run,omitempty" jsonschema:"run the comparisons; without it you get the parses, the plan and its estimated points"`
+	Reserve *float64 `json:"reserve,omitempty" jsonschema:"points to leave unused this hour (default 150)"`
+	Out     string   `json:"out,omitempty" jsonschema:"write the reports to this folder (default: <tool home>/reports)"`
+	flavorIn
+}
+
 type fightIn struct {
 	Report    string `json:"report" jsonschema:"Warcraft Logs report link or code; fight=N in the link picks the pull"`
 	Boss      string `json:"boss,omitempty" jsonschema:"boss name (optional if the link has fight=N)"`
@@ -121,6 +133,9 @@ func mcpEnv(fl, link, character string) (*app.Env, error) {
 func newMCPServer() *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "waow", Version: buildinfo.Read(version).String()}, &mcp.ServerOptions{
 		Instructions: "waow analyzes World of Warcraft raid logs from Warcraft Logs with the user's own API keys. " +
+			"Make no assumptions: back every claim with numbers from the logs (the value, what it is compared with, and the kill). " +
+			"If the log cannot show something, such as a cause, an intent, a talent or a game rule, say so and name the data that would settle it. " +
+			"Check a surprising result against a second data source before you report it. " +
 			"Judge players against top players of the same spec and pulls against real kills, not against guides. " +
 			"Give the easy fixes first: deaths and avoidable damage, missed cooldowns, rotation, then consumables. " +
 			"Read the flavor's game notes (waow_flavor_notes) before giving class advice. Mind the API budget (waow_points).",
@@ -180,6 +195,41 @@ func newMCPServer() *mcp.Server {
 				sums = append(sums, compareSummary(x))
 			}
 			return textResult(map[string]any{"schema": r.Schema, "zone": r.Zone, "bosses": sums, "missing": r.Missing})
+		})
+
+	mcp.AddTool(s, &mcp.Tool{Name: "waow_roster", Description: "Start here to review a whole raid: parses of every raider on every kill of a report, and a plan of the comparisons worth running with estimated API points. Set run=true to run them inside the points budget; run it again after the hourly reset for the rest."},
+		func(ctx context.Context, req *mcp.CallToolRequest, in rosterIn) (*mcp.CallToolResult, any, error) {
+			e, err := mcpEnv(in.Flavor, in.Report, "")
+			if err != nil {
+				return errResult(err)
+			}
+			e.Out = in.Out
+			o := app.RosterOpts{Report: in.Report, Players: in.Players, Boss: in.Boss, Worst: in.Worst, Run: in.Run, Reserve: 150,
+				CompareOpts: app.CompareOpts{Top: in.Top, Window: 0.35}}
+			if in.Reserve != nil {
+				o.Reserve = *in.Reserve
+			}
+			if o.Worst == 0 {
+				o.Worst = 3
+			}
+			if o.Top == 0 {
+				o.Top = 3
+			}
+			r, err := e.Roster(o)
+			if err != nil {
+				return errResult(err)
+			}
+			out := map[string]any{"schema": r.Schema, "report": r.Code, "parses": app.RosterTable(r), "jobs_left": r.Left, "failed": r.Failed}
+			if in.Run {
+				var sums []map[string]any
+				for _, x := range r.Results {
+					sums = append(sums, compareSummary(x))
+				}
+				out["comparisons"] = sums
+			} else {
+				out["plan"], out["estimated_points"] = r.Plan, r.Estimated
+			}
+			return textResult(out)
 		})
 
 	mcp.AddTool(s, &mcp.Tool{Name: "waow_fight", Description: "Why a raid does not kill a boss: every pull of the boss in a report, and one pull benchmarked against other raids' kills."},

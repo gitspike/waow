@@ -244,6 +244,8 @@ type PlayerFight struct {
 	Metric     string
 	Tables     PlayerFightTables
 	CastEvents []Event
+	// Partial: damage taken and deaths were not read (see GetRefFight).
+	Partial bool
 }
 
 type PullTables struct {

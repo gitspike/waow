@@ -21,6 +21,7 @@ Run every command from the tool home: `cd <home> && waow ...`.
 |-----------|-----|
 | How does my character do on a boss? | `waow compare main --boss <Boss>` |
 | Every boss in a raid | `waow zone main --zone "<Raid>"` |
+| Review the whole raid, or "who can improve most?" (log link) | `waow roster <report link>` for the plan, then add `--run` |
 | Parses per boss | `waow overview main` |
 | Why do we not kill the boss? (log link) | `waow fight <report link>` |
 | Coach me live tonight (live log link) | `waow watch <report link> --player main` in the background. Relay each block when it prints. |
@@ -30,13 +31,17 @@ Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
 
 ## Budget
 - Each API client has a points budget per hour (1,000 on the clients we tested). Run `waow points` before a large run.
-- A fresh `compare` with 10 top players: about 100–120 points. A fresh `fight` with 5 kills: about 100 points. A `zone` run can use 250 or more.
+- A fresh `compare`: about 25 points with 3 top players, 60–70 with 10. A fresh `fight` with 5 kills: about 100 points. A `zone` run can use 250 or more.
+- Whole raid: run `waow roster` without `--run` first (about 60 points for 13 kills). It shows the parses and the points of the plan. With `--run` it leaves 150 points for follow-up questions. Run it again after the hourly reset for the rest, or use `--wait` in the background.
+- One player in depth: 2 or 3 weak bosses with `--top 10` tell more than all bosses with 3.
 - Report data is cached with no expiry. A second run is almost free.
 - `watch` costs about 2 points per poll (90 s default), so about 80 points per hour.
 - Warcraft Logs web pages show a human check to automated browsers. Use the API only. Do not try to get around the check.
 
 ## How to judge
 Read `docs/method.md` and the flavor's game notes (`waow flavors --notes <flavor>`) first. Short form: compare with top players and real kills, not guides. Give the easy fixes first.
+
+**No assumptions.** Back every claim with numbers from the logs: the value, what it is compared with, and the kill. If the log cannot show something (a cause, an intent, a talent, a game rule), say so and name the data that would settle it. Check a surprising result against a second data source before you report it.
 
 ## Working files
 The tool home has no fixed layout beyond what waow needs. Organize the rest to fit the analysis.

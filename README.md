@@ -3,6 +3,7 @@
 `waow` reads raid logs from [Warcraft Logs](https://www.warcraftlogs.com) and tells you what to fix.
 
 - **compare**: your boss kill against the top players of your class and spec.
+- **roster**: the parses of every raider on every kill, and a comparison of the weakest ones inside your points budget.
 - **fight**: why your raid does not kill a boss: every pull, benchmarked against other raids' kills.
 - **watch**: a live coach. Short feedback after each pull of a live log.
 
@@ -40,6 +41,9 @@ waow compare main --boss Bandalar                 # latest kill vs top 10 of you
 waow compare main --boss Bandalar --kill best --top 15
 waow compare "Some Healer" --boss Chillhowl --metric hps
 waow zone    main --zone "Barrow Deeps" --top 5   # every boss of a raid
+waow roster  "<log link>"                         # all raiders: parses and a plan with its points
+waow roster  "<log link>" --worst 3 --run         # run the plan, leave 150 points
+waow roster  "<log link>" --player Ann,Bob --worst 0 --run --wait
 waow overview main                                # parses per boss
 waow fight   "https://www.warcraftlogs.com/reports/CODE?fight=43"
 waow fight   CODE --boss Sonya --pull best --refs 5 --ref-metric speed
@@ -54,7 +58,7 @@ Add `--json` to any analysis command for the result as JSON (schema name in the 
 The flavor comes from the log link, else `--flavor`, else the character or the default in `profile.json`. Narrow rankings with `--difficulty`, `--size` and `--partition` (for example retail Mythic, or a Classic phase).
 
 ## Use with a model
-- **MCP:** add `waow mcp` as a stdio MCP server in your agent. Tools: `waow_compare`, `waow_zone`, `waow_fight`, `waow_overview`, `waow_points`, `waow_flavors`, `waow_flavor_notes`. Set `WAOW_HOME` in the server environment.
+- **MCP:** add `waow mcp` as a stdio MCP server in your agent. Tools: `waow_compare`, `waow_zone`, `waow_roster`, `waow_fight`, `waow_overview`, `waow_points`, `waow_flavors`, `waow_flavor_notes`. Set `WAOW_HOME` in the server environment.
 - **Shell agents:** `skills/wow-coach/SKILL.md` tells an agent how to run `waow` and explain the results.
 - **Method:** `docs/method.md`.
 
@@ -63,7 +67,10 @@ The flavor comes from the log link, else `--flavor`, else the character or the d
 
 ## Costs and limits
 - Warcraft Logs gives each API client a budget of points per hour (1,000 on the clients we tested). Check with `waow points`.
-- A fresh `compare` with 10 top players costs about 100–120 points. A fresh `fight` with 5 kills costs about 100. `watch` costs about 2 points per poll.
+- Cost is about 1 point per data table. One top player costs about 5–6 points, one raider of your log 2, plus about 5–7 once per fight. So a fresh `compare` costs about 25 points with 3 top players and 60–70 with 10. A fresh `fight` with 5 kills costs about 100. `watch` costs about 2 points per poll.
+- `compare`, `zone` and `roster` use the same top players for 3 weeks, so later runs read them from the cache. `--new-refs` picks them again.
+- Damage taken and deaths of the top players are not read by default. `--full-refs` reads them for about 3 more points per top player.
+- `roster` first reads all parses: about 60 points for 13 kills, kept for a day.
 - Reports are cached with no expiry, so a second run is almost free. Rankings expire after 2–6 hours.
 - Use the API only. Do not scrape the Warcraft Logs web pages.
 

@@ -68,7 +68,7 @@ func (co *Coach) topsFor(encID int, className string) []Profile {
 				continue
 			}
 			seen[r.Name] = true
-			pf, err := data.GetPlayerFight(co.C, r.Report.Code, r.Report.FightID, r.Name, "dps")
+			pf, err := data.GetRefFight(co.C, r.Report.Code, r.Report.FightID, r.Name, "dps")
 			if err != nil {
 				continue
 			}
