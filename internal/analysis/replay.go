@@ -19,16 +19,19 @@ const (
 // Replay is a pull as units that move over time. Times are ms from the pull. Positions are
 // 1/100 yard, x to the east and y to the north, from the middle of the fight.
 type Replay struct {
-	Boss      string         `json:"boss"`
-	Code      string         `json:"code"`
-	FightID   int            `json:"fight"`
-	Host      string         `json:"host"`
-	Duration  int64          `json:"duration"`
-	Kill      bool           `json:"kill"`
-	BossPct   *float64       `json:"bossPct"`
-	Units     []ReplayUnit   `json:"units"`
-	Reviews   []DeathReview  `json:"reviews"` // deaths, from this pull alone
-	Start     int64          `json:"-"`       // ms from the start of the report
+	Boss     string        `json:"boss"`
+	Code     string        `json:"code"`
+	FightID  int           `json:"fight"`
+	Host     string        `json:"host"`
+	Duration int64         `json:"duration"`
+	Kill     bool          `json:"kill"`
+	BossPct  *float64      `json:"bossPct"`
+	Units    []ReplayUnit  `json:"units"`
+	Reviews  []DeathReview `json:"reviews"` // deaths, from this pull alone
+	Start    int64         `json:"-"`       // ms from the start of the report
+	// Origin is the middle of the fight in world coordinates: a position plus Origin is a place in the game
+	Origin    [2]int         `json:"origin"`
+	Floor     *Floor         `json:"floor,omitempty"`
 	Abilities []string       `json:"abilities"`
 	Schools   []int          `json:"schools"` // for each ability: spell school bits
 	Casts     []ReplayCast   `json:"casts"`
@@ -285,6 +288,7 @@ func (b *replayBuilder) tracks(ev []data.ReplayEvent) {
 		minY, maxY = min(minY, *e.Y), max(maxY, *e.Y)
 	}
 	cx, cy := (minX+maxX)/2, (minY+maxY)/2
+	b.r.Origin = [2]int{cx, cy}
 	for i := range b.r.Units {
 		u := &b.r.Units[i]
 		sort.SliceStable(raw[i], func(a, c int) bool { return raw[i][a][0] < raw[i][c][0] })

@@ -9,7 +9,7 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;di
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line)}
 h1{font-size:20px;margin:0}header span{color:var(--dim)}header a{color:var(--ink)}#link{margin-left:auto}
 #map{position:relative;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
-#note{position:absolute;left:12px;bottom:10px;color:var(--dim);font-size:13px;pointer-events:none;max-width:60ch}
+#legend{position:absolute;left:12px;bottom:10px;max-width:60ch;background:#14181ae6;border-radius:4px;padding:4px 10px;font-size:13px;color:var(--dim)}#legend summary{cursor:pointer;color:var(--ink)}
 aside{background:var(--side);overflow-y:auto;padding:12px 14px}
 #left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .tabs{display:flex;gap:4px;margin:0 0 8px}.tabs button{flex:1;background:none;border:0;border-bottom:3px solid var(--line);color:var(--dim);font:inherit;font-weight:600;padding:6px;cursor:pointer}.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
@@ -42,7 +42,7 @@ label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outl
 @media(max-width:1000px){html,body{height:auto}body{display:block;overflow:auto}#map{height:55vh}aside{border:0!important}#right{height:75vh}#frames{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}}
 </style></head><body>
 <header><a id="home" href="/" hidden>All replays</a><a id="review" hidden>Death review</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
-<div id="map"><canvas id="cv"></canvas><div id="note"></div></div>
+<div id="map"><canvas id="cv"></canvas><details id="legend"><summary>Legend</summary><div id="note"></div></details></div>
 <footer>
 <div id="bar"><div id="rail"></div><div id="done"></div></div>
 <div class="ctl"><button id="play">Play</button><span id="clock"></span>
@@ -51,7 +51,7 @@ label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outl
 <label><input type="checkbox" id="names" checked>Names</label><label><input type="checkbox" id="spells" checked>Spells</label>
 <label><input type="checkbox" id="aggro" checked>Enemy targets</label><label><input type="checkbox" id="trails" checked>Trails</label>
 <label><input type="checkbox" id="pets">Pets</label>
-<label><input type="checkbox" id="areas">Player areas</label><label><input type="checkbox" id="debuffs" checked>Debuffs</label></div>
+<label><input type="checkbox" id="floor" checked>Floor</label><label><input type="checkbox" id="areas">Player areas</label><label><input type="checkbox" id="debuffs" checked>Debuffs</label></div>
 </footer>
 <aside id="right">
 <div class="tabs"><button id="tablog" aria-pressed="true">Log</button><button id="tabmom" aria-pressed="false">Moments</button></div>
@@ -101,6 +101,18 @@ const shown=u=>alive(u,t)&&(u.kind!='pet'||$('pets').checked);
 const targetNow=i=>R.targets.find(x=>x.u==i&&t>=x.s&&t<=x.e);
 const hpAt=u=>dead(u,t)?0:pos(u,t)?.hp??0;
 
+// ---- floor: the ground that units walked on in the saved pulls of this boss
+let ground=null;
+function lay(){
+  const f=R.floor;if(!f)return;const b=atob(f.cells),z=4,c=document.createElement('canvas'),o=c.getContext('2d');c.width=f.w*z;c.height=f.h*z;
+  const at=(x,y)=>x<0||y<0||x>=f.w||y>=f.h?0:b.charCodeAt(y*f.w+x),im=o.createImageData(c.width,c.height);
+  for(let py=0;py<c.height;py++)for(let px=0;px<c.width;px++){
+    // smooth between cells, so the edge is a line and not steps
+    const fx=(px+.5)/z-.5,fy=(c.height-py-.5)/z-.5,x=Math.floor(fx),y=Math.floor(fy),u=fx-x,v=fy-y;let n=0,s=0;
+    for(const[i,j,w]of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const q=at(x+i,y+j);n+=w*(q?1:0);s+=w*q}
+    if(n<.5)continue;const e=n<.95,l=s/n/255,k=(py*c.width+px)*4;
+    im.data[k]=e?122:38+62*l*l;im.data[k+1]=e?138:46+58*l*l;im.data[k+2]=e?130:46+40*l*l;im.data[k+3]=255}
+  o.putImageData(im,0,0);ground=c}
 // ---- map
 const cv=$('cv'),g=cv.getContext('2d');
 function fit(){
@@ -116,7 +128,8 @@ function ring(p,yd,c){g.strokeStyle=c;g.lineWidth=1;g.setLineDash([4,5]);g.begin
 function draw(){
   g.clearRect(0,0,W,H);
   const step=1000,l=view.x-W/2/view.k,r=view.x+W/2/view.k,b=view.y-H/2/view.k,tp=view.y+H/2/view.k;
-  g.strokeStyle='#222a2d';g.lineWidth=1;g.beginPath();
+  if(ground&&$('floor').checked){const f=R.floor;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(ground,sx(f.x-R.origin[0]),sy(f.y-R.origin[1]+f.h*f.cell),f.w*f.cell*view.k,f.h*f.cell*view.k)}
+  g.strokeStyle=ground&&$('floor').checked?'#ffffff12':'#222a2d';g.lineWidth=1;g.beginPath();
   if(step*view.k>8){for(let x=Math.ceil(l/step)*step;x<r;x+=step){g.moveTo(sx(x),0);g.lineTo(sx(x),H)}
   for(let y=Math.ceil(b/step)*step;y<tp;y+=step){g.moveTo(0,sy(y));g.lineTo(W,sy(y))}}g.stroke();
   const P=U.map(u=>shown(u)?pos(u,t):null);
@@ -255,7 +268,7 @@ function toggle(v=!playing){if(v&&t>=R.duration)t=0;playing=v;$('play').textCont
 function tick(now){if(!playing)return;if(last)t+=Math.min(100,now-last)*speed;last=now;if(t>=R.duration){t=R.duration;toggle(false);paint();return}paint(false);requestAnimationFrame(tick)}
 
 $('play').onclick=()=>toggle();$('speed').onchange=e=>speed=+e.target.value;$('fit').onclick=()=>{fit();paint()};
-for(const i of['names','spells','aggro','trails','pets','areas','debuffs','fd','fh','fc','fb'])$(i).onchange=()=>paint();
+for(const i of['names','spells','aggro','trails','pets','floor','areas','debuffs','fd','fh','fc','fb'])$(i).onchange=()=>paint();
 const scrub=e=>{const b=$('bar').getBoundingClientRect();seek((e.clientX-b.left)/b.width*R.duration)};
 $('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);scrub(e)};$('bar').onpointermove=e=>{if(e.buttons)scrub(e)};
 let drag=null;
@@ -273,8 +286,9 @@ function size(){const b=$('map').getBoundingClientRect(),d=devicePixelRatio||1;W
 $('home').hidden=$('review').hidden=!location.protocol.startsWith('http');$('review').href=`/deaths/${R.code}?boss=${encodeURIComponent(R.boss)}`;document.title=R.boss+' replay';$('title').textContent=R.boss;
 $('sub').textContent=`Fight ${R.fight} · ${mmss(R.duration)} · `+(R.kill?'kill':'wipe'+(R.bossPct!=null?` at ${R.bossPct}%`:''));
 $('link').href=`https://${R.host}/reports/${R.code}#fight=${R.fight}`;
-$('note').textContent='Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. White ring: a big defensive is on. Squares: debuffs.';
+const note=()=>$('note').textContent=(R.floor?`Lighter ground: where units walked in ${R.floor.pulls} saved ${R.floor.pulls==1?'pull':'pulls'}. Dark can be a wall, or a place where nobody went. `:'')+'Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. White ring: a big defensive is on. Squares: debuffs.';note();
 const h=/[#&]t=(\d+)/.exec(location.hash);if(h)t=Math.min(R.duration,h[1]*1000);
 const hu=/[#&]u=(\d+)/.exec(location.hash);if(hu&&U[hu[1]])sel=+hu[1];
+lay();if(!R.floor&&location.protocol.startsWith('http'))fetch('/api/floor?boss='+encodeURIComponent(R.boss),{headers:{'X-Waow':'1'}}).then(r=>r.json()).then(f=>{if(f){R.floor=f;lay();note();paint()}}).catch(()=>{});
 size();const ro=new ResizeObserver(size);ro.observe($('map'));
 }</script></body></html>
