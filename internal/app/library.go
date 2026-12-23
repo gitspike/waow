@@ -31,6 +31,7 @@ func (l *Library) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { html(w, render.LibraryPage) })
 	mux.HandleFunc("GET /replay/{code}/{fight}", l.page)
+	mux.HandleFunc("GET /deaths/{code}", l.deaths)
 	mux.HandleFunc("GET /api/replays", func(w http.ResponseWriter, r *http.Request) { reply(w, data.ListReplays(l.Home.Replays), nil) })
 	mux.HandleFunc("GET /api/report", l.report)
 	mux.HandleFunc("POST /api/fetch", l.fetch)
@@ -80,6 +81,25 @@ func (l *Library) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := render.Replay(buildReplay(f))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	html(w, page)
+}
+
+// deaths is the review of the saved pulls of one boss.
+func (l *Library) deaths(w http.ResponseWriter, r *http.Request) {
+	d, err := SavedDeaths(l.Home, r.PathValue("code"), r.URL.Query().Get("boss"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if d == nil {
+		http.Error(w, "No saved pulls of this boss. Fetch them from the start page.", http.StatusNotFound)
+		return
+	}
+	page, err := render.Deaths(d)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

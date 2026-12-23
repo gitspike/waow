@@ -442,6 +442,58 @@ func openBrowser(url string) {
 	_ = exec.Command(name, args...).Start()
 }
 
+func deathsCmd() *cobra.Command {
+	var c common
+	var boss string
+	var all bool
+	cmd := &cobra.Command{
+		Use:   "deaths <report link, code or CODE:FIGHTID>",
+		Short: "Prototype: why players died, over all pulls of a boss, and what comes back",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			code, fight, err := app.ParseKill(args[0])
+			if err != nil {
+				return err
+			}
+			e, err := c.env(args[0], "")
+			if err != nil {
+				return err
+			}
+			r, err := e.Deaths(code, fight, boss)
+			if err != nil {
+				return err
+			}
+			if c.json {
+				printJSON(r)
+				footer(e, true)
+				return nil
+			}
+			fmt.Printf("\n== %s · %d pulls · %d deaths\n", r.Boss, len(r.Pulls), len(r.Deaths))
+			for _, p := range r.Patterns {
+				fmt.Printf("  - %s\n", p)
+			}
+			for _, d := range r.Deaths {
+				if d.Late && !all {
+					continue
+				}
+				fmt.Printf("\nFight %d, %d:%02d: %s (%s), %s by %s [%s]\n", d.FightID, d.T/60000, d.T/1000%60, d.Name, d.Role, d.Ability, d.Killer, d.Verdict)
+				for _, f := range d.Facts {
+					fmt.Printf("    %s\n", f)
+				}
+			}
+			fmt.Println("\nRun `waow replay` to see this as a page with links to each moment.")
+			footer(e, false)
+			return nil
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&c.flavor, "flavor", "", "WoW flavor: retail, classic, fresh, sod, forever (default: from the log link or profile.json)")
+	f.BoolVar(&c.json, "json", false, "print as JSON")
+	f.StringVar(&boss, "boss", "", "boss name, or part of it (default: the boss of the fight in the link)")
+	f.BoolVar(&all, "all", false, "also show the deaths after the first four of a pull")
+	return cmd
+}
+
 func watchCmd() *cobra.Command {
 	var c common
 	var player, spec string
@@ -584,7 +636,7 @@ func main() {
 		charCmd("overview", "Parses per boss, all raids", false, false),
 		charCmd("compare", "One kill against the top players of the same class and spec", true, false),
 		charCmd("zone", "compare for every boss in a raid", false, true),
-		rosterCmd(), fightCmd(), replayCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
+		rosterCmd(), fightCmd(), replayCmd(), deathsCmd(), watchCmd(), pointsCmd(), initCmd(), flavorsCmd(), mcpCmd(), versionCmd(),
 	)
 	if err := root.Execute(); err != nil {
 		var nd *app.ErrNoData

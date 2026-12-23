@@ -64,6 +64,12 @@ func TestLibrary(t *testing.T) {
 	if c, b := do("GET", "/replay/"+code+"/54", local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
 		t.Errorf("page: %d, a name from the log must not end the script", c)
 	}
+	if c, b := do("GET", "/deaths/"+code+"?boss=Boss%3C%2Fscript%3E", local, "", ""); c != 200 || strings.Contains(b, "Boss</script>") {
+		t.Errorf("deaths: %d", c)
+	}
+	if c, _ := do("GET", "/deaths/"+code+"?boss=Other", local, "", ""); c != 404 {
+		t.Errorf("deaths of a boss that is not saved: %d", c)
+	}
 	if c, _ := do("GET", "/replay/"+code+"/55", local, "", ""); c != 404 {
 		t.Errorf("not saved: %d", c)
 	}

@@ -10,8 +10,8 @@ form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1 1 300px;background:var(--s
 button{background:#2b3538;color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;padding:8px 16px;cursor:pointer}form button{background:var(--ink);color:var(--bg);font-weight:600}button:disabled{opacity:.5;cursor:default}
 #msg{color:var(--dim);min-height:24px;margin:10px 0}#msg.bad{color:var(--hot)}
 .pull{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;background:var(--side);border-left:4px solid var(--c);margin-bottom:3px;color:var(--ink);text-decoration:none}
-a.pull:hover{background:#273033}.pull span:first-child{color:var(--dim);font-variant-numeric:tabular-nums}.pull button{padding:4px 12px}.pull em{font-style:normal;color:var(--dim)}
-.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}.head h2{margin:0}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+h2 a{color:var(--ink);font-weight:400;font-size:14px;margin-left:12px}a.pull:hover{background:#273033}.pull span:first-child{color:var(--dim);font-variant-numeric:tabular-nums}.pull button{padding:4px 12px}.pull em{font-style:normal;color:var(--dim)}
+.links{margin:0 0 8px;color:var(--dim)}.links a{color:var(--ink)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}.head h2{margin:0}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
 </style></head><body><main>
 <h1>Fight replays</h1>
 <form id="f"><input id="link" aria-label="Warcraft Logs link" placeholder="Paste a Warcraft Logs link, a report code or CODE:FIGHT" autocomplete="off" autofocus><button id="go">Open</button></form>
@@ -34,6 +34,7 @@ async function saved(){
   const list=await api('/api/replays'),by=new Map();for(const m of list){if(!by.has(m.code))by.set(m.code,[]);by.get(m.code).push(m)}
   const out=[];for(const ms of by.values()){
     out.push(el('h2','',ms[0].title||ms[0].code,el('small','',new Date(ms[0].start).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))));
+    const names=[...new Set(ms.map(m=>m.fight.name))];const line=el('p','links','Death review: ');names.forEach((n,i)=>{const a=el('a','',n);a.href=`/deaths/${ms[0].code}?boss=${encodeURIComponent(n)}`;line.append(i?', ':'',a)});out.push(line);
     for(const m of ms.sort((a,b)=>a.fight.id-b.fight.id)){const a=el('a','pull',el('span','',mmss(m.fight.endTime-m.fight.startTime)),el('span','',m.fight.name+' ',el('em','',result(m.fight.kill,m.fight.bossPercentage))),el('em','','fight '+m.fight.id));a.href=`/replay/${m.code}/${m.fight.id}`;colour(a,m.fight.kill);out.push(a)}}
   $('saved').replaceChildren(...out.length?out:[el('p','','No saved pulls yet. Paste a link above to fetch the first one.')]);
 }

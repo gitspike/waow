@@ -28,7 +28,7 @@ h2{font-size:14px;margin:16px 0 6px;color:var(--dim);font-weight:600}h2:first-ch
 .row{font-size:13px;padding:2px 7px;margin-bottom:2px}
 #moments{flex:1;min-height:0;overflow-y:auto}#moments button{display:grid;grid-template-columns:44px 1fr;gap:6px;width:100%;background:none;border:0;border-left:3px solid var(--c);color:var(--ink);font:inherit;text-align:left;padding:5px 8px;cursor:pointer}
 #moments button:hover{background:#273033}#moments button.now{background:#314044}#moments b{font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums}
-#info{color:var(--dim)}#info strong{color:var(--ink)}
+#info{color:var(--dim)}#info strong{color:var(--ink)}#info{max-height:45%;overflow-y:auto;flex:none}#info ul{margin:4px 0;padding-left:18px;font-size:13px}
 footer{grid-column:1/-1;border-top:1px solid var(--line);padding:8px 16px 12px}
 #bar{position:relative;height:34px;cursor:pointer;touch-action:none}
 #bar>*{position:absolute;pointer-events:none}#rail{left:0;right:0;top:14px;height:6px;background:var(--line);border-radius:3px}
@@ -41,7 +41,7 @@ label{display:flex;gap:5px;align-items:center;cursor:pointer}:focus-visible{outl
 #right{grid-area:2/3}#map{grid-area:2/2}#left{grid-area:2/1}
 @media(max-width:1000px){html,body{height:auto}body{display:block;overflow:auto}#map{height:55vh}aside{border:0!important}#right{height:75vh}#frames{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}}
 </style></head><body>
-<header><a id="home" href="/" hidden>All replays</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
+<header><a id="home" href="/" hidden>All replays</a><a id="review" hidden>Death review</a><h1 id="title"></h1><span id="sub"></span><a id="link" target="_blank" rel="noopener">Open on Warcraft Logs</a></header>
 <div id="map"><canvas id="cv"></canvas><div id="note"></div></div>
 <footer>
 <div id="bar"><div id="rail"></div><div id="done"></div></div>
@@ -212,6 +212,9 @@ function info(){
   const on=R.auras.filter(a=>a.u==sel&&t>=a.s&&t<=a.e);
   if(on.length){const x=el('div');on.forEach((a,i)=>{const b=el('b','',R.abilities[a.a]);b.style.color=a.d?'#fff':school(a.a);x.append(i?', ':'Active: ',b)});box.append(x)}
   if(shownDeaths!==sel){shownDeaths=sel;$('deaths').replaceChildren(...(u.kind=='player'?u.dead||[]:[]).map(x=>{const b=el('button','','Death log '+mmss(x[0]));b.onclick=()=>{toggle(false);seek(x[0]+50)};return b}))}
+  // facts of the death that is near
+  const w=R.reviews.find(x=>x.unit==sel&&t>=x.t-15000&&t<=x.t+15000);
+  if(w){const x=el('ul');x.append(...w.facts.map(f=>el('li','',f)));box.append(el('strong','','Death at '+mmss(w.t)+': '+w.verdict),x)}
   // rows: newest first, up to now
   const f=[$('fd').checked,$('fh').checked,$('fc').checked,$('fb').checked],k=[sel,last,...f].join();if(k==shownLog)return;shownLog=k;
   const show=e=>e[1]==DMG?f[0]:e[1]==HEAL?f[1]:e[1]==DEF||e[1]==DEFEND?f[2]:e[1]==DEATH||e[1]==RES?true:f[3];
@@ -267,10 +270,11 @@ addEventListener('keydown',e=>{if(/^(SELECT|BUTTON|INPUT)$/.test(e.target.tagNam
   if(e.key==' '){e.preventDefault();toggle()}else if(e.key=='ArrowLeft'&&e.target.tagName!='SELECT')seek(t-(e.shiftKey?1000:5000));else if(e.key=='ArrowRight'&&e.target.tagName!='SELECT')seek(t+(e.shiftKey?1000:5000));else if(e.key=='Escape'){sel=-1;paint()}});
 function size(){const b=$('map').getBoundingClientRect(),d=devicePixelRatio||1;W=b.width;H=b.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);if(!view)fit();paint()}
 
-$('home').hidden=!location.protocol.startsWith('http');document.title=R.boss+' replay';$('title').textContent=R.boss;
+$('home').hidden=$('review').hidden=!location.protocol.startsWith('http');$('review').href=`/deaths/${R.code}?boss=${encodeURIComponent(R.boss)}`;document.title=R.boss+' replay';$('title').textContent=R.boss;
 $('sub').textContent=`Fight ${R.fight} · ${mmss(R.duration)} · `+(R.kill?'kill':'wipe'+(R.bossPct!=null?` at ${R.bossPct}%`:''));
 $('link').href=`https://${R.host}/reports/${R.code}#fight=${R.fight}`;
 $('note').textContent='Grid squares are 10 yards. North is up. Faded units have no logged position for 3 s, so their place is estimated. Lines from enemies show who they hit (dotted: who they cast on), not threat. White ring: a big defensive is on. Squares: debuffs.';
 const h=/[#&]t=(\d+)/.exec(location.hash);if(h)t=Math.min(R.duration,h[1]*1000);
+const hu=/[#&]u=(\d+)/.exec(location.hash);if(hu&&U[hu[1]])sel=+hu[1];
 size();const ro=new ResizeObserver(size);ro.observe($('map'));
 }</script></body></html>

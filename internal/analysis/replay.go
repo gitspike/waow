@@ -27,6 +27,8 @@ type Replay struct {
 	Kill      bool           `json:"kill"`
 	BossPct   *float64       `json:"bossPct"`
 	Units     []ReplayUnit   `json:"units"`
+	Reviews   []DeathReview  `json:"reviews"` // deaths, from this pull alone
+	Start     int64          `json:"-"`       // ms from the start of the report
 	Abilities []string       `json:"abilities"`
 	Schools   []int          `json:"schools"` // for each ability: spell school bits
 	Casts     []ReplayCast   `json:"casts"`
@@ -53,6 +55,8 @@ type ReplayUnit struct {
 	// Log is what happened to the unit: [ms, kind (Log...), other unit, ability, amount, absorbed,
 	// overkill or overheal, health after, health %, hit type].
 	Log [][10]int `json:"log,omitempty"`
+	// Mana is [ms, % of maximum], for the analysis only.
+	Mana [][2]int64 `json:"-"`
 }
 
 // Kinds of a log row.
@@ -211,7 +215,7 @@ func (b *replayBuilder) abil(id int) int {
 // BuildReplay turns all events of a pull into a Replay.
 func BuildReplay(code string, f data.Fight, t data.ReplayInfo, ev []data.ReplayEvent) *Replay {
 	b := &replayBuilder{
-		r: &Replay{Boss: f.Name, Code: code, FightID: f.ID, Duration: f.EndTime - f.StartTime, Kill: f.Killed(), BossPct: f.BossPercentage,
+		r: &Replay{Boss: f.Name, Code: code, FightID: f.ID, Duration: f.EndTime - f.StartTime, Start: f.StartTime, Kill: f.Killed(), BossPct: f.BossPercentage,
 			Units: []ReplayUnit{}, Abilities: []string{}, Casts: []ReplayCast{}, Schools: []int{}, Auras: []ReplayAura{}, Zones: []ReplayZone{}, Bursts: []ReplayBurst{}, Notes: []ReplayNote{}, Targets: []ReplayTarget{}, Moments: []ReplayMoment{}},
 		start: f.StartTime, actors: map[int]data.Actor{}, names: map[int]string{}, schools: map[int]int{}, roles: map[int][2]string{},
 		index: map[unitKey]int{}, ability: map[string]int{}, auraNames: map[string]bool{},
@@ -246,6 +250,7 @@ func BuildReplay(code string, f data.Fight, t data.ReplayInfo, ev []data.ReplayE
 	b.actingTanks()
 	b.targets()
 	b.moments()
+	b.r.Reviews = ReviewDeaths([]*Replay{b.r}).Deaths
 	return b.r
 }
 
@@ -270,6 +275,10 @@ func (b *replayBuilder) tracks(ev []data.ReplayEvent) {
 		}
 		if e.MaxHitPoints > 0 {
 			hp = data.RoundInt(100 * e.HitPoints / e.MaxHitPoints)
+		}
+		if at := e.Timestamp - b.start; e.MaxMana > 0 {
+			u := &b.r.Units[i]
+			u.Mana = append(u.Mana, [2]int64{at, int64(100 * e.Mana / e.MaxMana)})
 		}
 		raw[i] = append(raw[i], [5]int{int(e.Timestamp - b.start), *e.X, *e.Y, face, hp})
 		minX, maxX = min(minX, *e.X), max(maxX, *e.X)

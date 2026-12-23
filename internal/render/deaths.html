@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Death review</title>
+<style>
+:root{color-scheme:dark;--bg:#14181a;--side:#1c2224;--line:#343d40;--ink:#eef2f0;--dim:#a3afad;--hot:#ff6b57;--heal:#6fdc9a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:24px 20px 70px}a{color:var(--ink)}h1{font-size:30px;margin:10px 0 2px}h2{font-size:19px;margin:34px 0 10px}.dim{color:var(--dim)}
+#patterns{padding-left:20px;font-size:17px}#patterns li{margin:7px 0}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th{text-align:left;color:var(--dim);font-weight:600}th,td{padding:6px 12px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}td.kill{color:var(--heal)}td.wipe{color:var(--hot)}
+.d{background:var(--side);border-left:4px solid var(--hot);padding:12px 16px;margin-bottom:8px}.d.late{border-color:var(--line)}
+.d h3{margin:0;font-size:17px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.d h3 a{margin-left:auto;font-size:14px;font-weight:400}.d ul{margin:8px 0 0;padding-left:18px}
+.tag{background:#314044;border-radius:3px;padding:1px 8px;font-size:13px;font-weight:600}details{margin-top:8px}summary{cursor:pointer;color:var(--dim)}td.bad{color:var(--hot)}
+label{display:inline-flex;gap:6px;align-items:center;margin-bottom:12px;cursor:pointer}:focus-visible{outline:2px solid var(--heal);outline-offset:1px}
+</style></head><body><main>
+<a href="/">All replays</a><h1 id="title"></h1><div id="sub" class="dim"></div>
+<h2>What comes back</h2><ul id="patterns"></ul>
+<h2>Pulls</h2><div class="wrap"><table id="pulls"></table></div>
+<h2>Deaths</h2><label><input type="checkbox" id="late">Also show deaths after the first four of a pull</label><div id="deaths"></div>
+<p class="dim">Everything here is from the log. The log has no cooldowns and no line of sight: "probably ready" compares the time since the last use with the shortest time seen between two uses in these pulls, and "within 40 yd" does not mean that a heal was possible.</p>
+</main><script type="application/json" id="data">/*DATA*/</script><script>{
+const R=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e}
+const mmss=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0'),result=p=>p.kill?'kill':'wipe'+(p.bossPct!=null?' at '+p.bossPct.toFixed(0)+'%':'');
+// 10 s before the death, with the player selected
+const link=(d,text)=>{const a=el('a','',text);a.href=`/replay/${R.code}/${d.fight}#t=${Math.max(0,Math.floor(d.t/1000)-10)}&u=${d.unit}`;return a};
+document.title=R.boss+' deaths';$('title').textContent=R.boss+': death review';$('sub').textContent=`${R.pulls.length} saved pulls, ${R.deaths.length} deaths`;
+$('patterns').append(...R.patterns.length?R.patterns.map(p=>el('li','',p)):[el('li','','No deaths in these pulls.')]);
+const bosses=[...new Set(R.pulls.flatMap(p=>p.tanks.map(t=>t.boss)))];
+$('pulls').append(el('tr','',...['Fight','Length','Result','Deaths','First death',...bosses.map(b=>b+' on')].map(x=>el('th','',x))),...R.pulls.map(p=>{
+  const f=R.deaths.find(d=>d.fight==p.fight),open=el('a','',''+p.fight);open.href=`/replay/${R.code}/${p.fight}`;
+  return el('tr','',el('td','',open),el('td','',mmss(p.duration)),el('td',p.kill?'kill':'wipe',result(p)),el('td','',''+p.deaths),el('td','',f?link(f,`${mmss(f.t)} ${f.name}, ${f.ability||'unknown'}`):''),
+    ...bosses.map(b=>{const t=p.tanks.find(t=>t.boss==b);return el('td','',t?t.player+(t.pct<90?` (${t.pct}%)`:''):'')}))}));
+function card(d){
+  const h=el('h3','',`Fight ${d.fight}, ${mmss(d.t)}: ${d.name}`,el('span','dim',`${d.role}, death ${d.order}, ${d.ability||'unknown'}${d.killer?' by '+d.killer:''}`),el('span','tag',d.verdict),link(d,'Watch'));
+  const rows=d.healers.map(x=>el('tr','',el('td','',x.name),el('td',x.dead?'bad':'',x.dead?'dead':x.yards==null?'?':x.yards+' yd'),el('td',x.mana!=null&&x.mana<=15?'bad':'',x.mana==null?'':x.mana+'% mana'),el('td','',x.dead?'':(x.cast||'nothing')+(x.unclear?': target not in the log':''))));
+  const det=el('details','',el('summary','','Healers at that moment'),el('div','wrap',el('table','',...rows)));
+  return el('div',d.late?'d late':'d',h,el('ul','',...d.facts.map(f=>el('li','',f))),...rows.length?[det]:[]);
+}
+const show=()=>$('deaths').replaceChildren(...R.deaths.filter(d=>$('late').checked||!d.late).map(card));$('late').onchange=show;show();
+}</script></body></html>
