@@ -133,6 +133,9 @@ func mcpEnv(fl, link, character string) (*app.Env, error) {
 func newMCPServer() *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "waow", Version: buildinfo.Read(version).String()}, &mcp.ServerOptions{
 		Instructions: "waow analyzes World of Warcraft raid logs from Warcraft Logs with the user's own API keys. " +
+			"Make no assumptions: back every claim with numbers from the logs (the value, what it is compared with, and the kill). " +
+			"If the log cannot show something, such as a cause, an intent, a talent or a game rule, say so and name the data that would settle it. " +
+			"Check a surprising result against a second data source before you report it. " +
 			"Judge players against top players of the same spec and pulls against real kills, not against guides. " +
 			"Give the easy fixes first: deaths and avoidable damage, missed cooldowns, rotation, then consumables. " +
 			"Read the flavor's game notes (waow_flavor_notes) before giving class advice. Mind the API budget (waow_points).",

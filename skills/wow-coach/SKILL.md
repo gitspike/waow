@@ -41,6 +41,8 @@ Add `--json` when you need exact numbers. Reports go to `<home>/reports/`.
 ## How to judge
 Read `docs/method.md` and the flavor's game notes (`waow flavors --notes <flavor>`) first. Short form: compare with top players and real kills, not guides. Give the easy fixes first.
 
+**No assumptions.** Back every claim with numbers from the logs: the value, what it is compared with, and the kill. If the log cannot show something (a cause, an intent, a talent, a game rule), say so and name the data that would settle it. Check a surprising result against a second data source before you report it.
+
 ## Working files
 The tool home has no fixed layout beyond what waow needs. Organize the rest to fit the analysis.
 
