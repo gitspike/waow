@@ -27,5 +27,10 @@ Why: guide text and Classic knowledge were wrong for Forever more than once. Exa
 - The tool does not know what an item or consumable does. Example: Rumsey Rum Black Label gives Stamina, not rage. Check before you advise.
 - Read the game notes of the flavor (`waow flavors --notes <flavor>`) before you give class advice.
 
+## Read a death from the first hit, not the last
+- The killing blow is often small. Look at the time since health was last high (`waow deaths`, `internal/analysis/deaths.go`). 90% to dead in 2 s leaves time for one heal; 12 s with little healing is another problem.
+- Count only the first four deaths of a pull for patterns. After that the pull is lost and everybody dies.
+- The log has no cooldowns, no line of sight and no assignments. The review marks these as estimates or leaves them out. Keep that when you tell the user.
+
 ## Give the easy fixes first
 Order advice by gain for effort: deaths and avoidable damage, then missed cooldowns, then rotation and uptime, then consumables and explosives.
