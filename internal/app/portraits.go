@@ -12,9 +12,9 @@ import (
 )
 
 // portraitPaths gives the picture of each enemy, by name. icons is the icon that Warcraft Logs
-// chose for each enemy, mostly a spell. The site has a portrait for each encounter, so it is used
+// chose for each enemy, mostly a spell. own has the better icons of the flavor pack. The site has a portrait for each encounter, so it is used
 // when the encounter has one boss. The bosses of a council keep their own icons.
-func portraitPaths(r *analysis.Replay, encounter int, icons map[string]string) map[string]string {
+func portraitPaths(r *analysis.Replay, encounter int, icons, own map[string]string) map[string]string {
 	out, bosses := map[string]string{}, map[string]bool{}
 	for _, u := range r.Units {
 		if u.Kind != "boss" && u.Kind != "add" {
@@ -25,6 +25,9 @@ func portraitPaths(r *analysis.Replay, encounter int, icons map[string]string) m
 		}
 		if i, ok := strings.CutPrefix(icons[u.Name], "custom-icon-"); ok {
 			out[u.Name] = "abilities/" + i
+		}
+		if i := own[u.Name]; i != "" {
+			out[u.Name] = "abilities/" + i + ".jpg"
 		}
 	}
 	if len(bosses) == 1 && encounter > 0 {
@@ -52,7 +55,7 @@ func addPortraits(open func(link string) (*Env, error), f *data.ReplayFile, r *a
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	r.Portraits = map[string]string{}
-	for name, path := range portraitPaths(r, f.Meta.Fight.EncounterID, icons) {
+	for name, path := range portraitPaths(r, f.Meta.Fight.EncounterID, icons, e.Flavor.EnemyIcons) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

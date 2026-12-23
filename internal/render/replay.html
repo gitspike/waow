@@ -164,7 +164,7 @@ function draw(){
     text('10 yd',sx(P[sel].x),sy(P[sel].y+1000)-4,'#a3afad',11);text('30 yd',sx(P[sel].x),sy(P[sel].y+3000)-4,'#a3afad',11)}
   const tag=[],z={pet:0,add:1,player:2,boss:3};
   for(const u of [...U].sort((a,b)=>(a.i==sel)-(b.i==sel)||z[a.kind]-z[b.kind])){
-    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),pic=face[u.name],s=u.kind=='boss'?pic?19:13:u.kind=='player'?8:u.kind=='add'?pic?10:6:3.5;
+    const p=P[u.i];if(!p)continue;const x=sx(p.x),y=sy(p.y),c=col(u),pic=face[u.name],s=u.kind=='boss'?pic?19:13:u.kind=='player'?8:u.kind=='add'?pic?13:6:3.5;
     if(dead(u,t)){g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke();tag.push([u,x,y+20,'#a3afad',1]);continue}
     g.globalAlpha=p.stale?.4:1;
     const f=-p.f/100;g.fillStyle=c;g.beginPath();g.moveTo(x+Math.cos(f)*s*1.75,y+Math.sin(f)*s*1.75);g.lineTo(x+Math.cos(f+1.1)*s,y+Math.sin(f+1.1)*s);g.lineTo(x+Math.cos(f-1.1)*s,y+Math.sin(f-1.1)*s);g.fill();

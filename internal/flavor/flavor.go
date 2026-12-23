@@ -34,7 +34,10 @@ type Flavor struct {
 	Setup     string    `json:"setup"`
 	Rankings  Rankings  `json:"rankings"`
 	BuffWords BuffWords `json:"buff_words"`
-	Notes     string    `json:"-"`
+	// EnemyIcons gives icons by enemy name, for enemies with no icon, or an unclear one, on
+	// Warcraft Logs. The value is an icon name such as "ability_druid_forceofnature".
+	EnemyIcons map[string]string `json:"enemy_icons,omitempty"`
+	Notes      string            `json:"-"`
 }
 
 func (f *Flavor) APIURL() string { return "https://" + f.Host + "/api/v2/client" }
