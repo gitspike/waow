@@ -24,6 +24,13 @@ type TopRef struct {
 	FightID  int     `json:"fight_id"`
 }
 
+// AbilityTakenRow is damage taken per second from one ability.
+type AbilityTakenRow struct {
+	Ability string  `json:"ability"`
+	Me      float64 `json:"me"`
+	Dist
+}
+
 type SourceRow struct {
 	Ability string  `json:"ability"`
 	Me      float64 `json:"me"`
@@ -50,15 +57,18 @@ type BuffRow struct {
 
 // Comparison is one player against the top players of the same class and spec.
 type Comparison struct {
-	Me        Profile  `json:"me"`
-	N         int      `json:"n"`
-	Tops      []TopRef `json:"tops"`
-	Amount    Dist     `json:"amount"`
-	Duration  Dist     `json:"duration"`
-	Active    Dist     `json:"active"`
-	TakenPS   Dist     `json:"taken_ps"`
-	Ilvl      Dist     `json:"ilvl"`
-	DeathsPct float64  `json:"deaths_pct"`
+	Me       Profile  `json:"me"`
+	N        int      `json:"n"`
+	Tops     []TopRef `json:"tops"`
+	Amount   Dist     `json:"amount"`
+	Duration Dist     `json:"duration"`
+	Active   Dist     `json:"active"`
+	TakenPS  Dist     `json:"taken_ps"`
+	// TakenBy is damage taken per second for each enemy ability, from the top players with
+	// full data (NDefense).
+	TakenBy   []AbilityTakenRow `json:"taken_by"`
+	Ilvl      Dist              `json:"ilvl"`
+	DeathsPct float64           `json:"deaths_pct"`
 	// NDefense is the number of top players with damage taken and deaths. TakenPS and DeathsPct
 	// use only these; 0 means they are unknown.
 	NDefense  int         `json:"n_defense"`
@@ -110,6 +120,19 @@ func Compare(me Profile, tops []Profile, words BuffWordSet) Comparison {
 	}
 	res.NDefense = len(full)
 	res.TakenPS = dist(collect(full, func(t Profile) float64 { return t.TakenPS }))
+	if len(full) > 0 {
+		sets := []map[string]float64{me.TakenBy}
+		for _, t := range full {
+			sets = append(sets, t.TakenBy)
+		}
+		for _, a := range sortedKeys(sets...) {
+			res.TakenBy = append(res.TakenBy, AbilityTakenRow{a, perSecond(me.TakenBy[a], me.Duration),
+				dist(collect(full, func(t Profile) float64 { return perSecond(t.TakenBy[a], t.Duration) }))})
+		}
+		sort.SliceStable(res.TakenBy, func(i, j int) bool {
+			return max(res.TakenBy[i].Me, res.TakenBy[i].Median) > max(res.TakenBy[j].Me, res.TakenBy[j].Median)
+		})
+	}
 	res.Ilvl = dist(collect(tops, func(t Profile) float64 {
 		if t.Ilvl == nil {
 			return 0
@@ -353,4 +376,11 @@ func compareFindings(res Comparison) []Finding {
 		out = []Finding{}
 	}
 	return out
+}
+
+func perSecond(v, dur float64) float64 {
+	if dur <= 0 {
+		return 0
+	}
+	return v / dur
 }

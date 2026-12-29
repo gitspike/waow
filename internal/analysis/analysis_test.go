@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -18,6 +19,11 @@ func TestMedianQuantile(t *testing.T) {
 	// Python: q([1,2,3,4], .25) = 1.75
 	if q := Quantile([]float64{4, 3, 2, 1}, .25); q != 1.75 {
 		t.Errorf("q25 = %v", q)
+	}
+	vals := []float64{10, 1, 9, 2, 8, 3, 7, 4, 6, 5}
+	d := dist(vals)
+	if math.Abs(d.P10-1.9) > 1e-9 || math.Abs(d.P90-9.1) > 1e-9 {
+		t.Errorf("p10 = %v, p90 = %v, want 1.9 and 9.1", d.P10, d.P90)
 	}
 }
 
@@ -100,6 +106,37 @@ func TestPartialReferences(t *testing.T) {
 	}
 	if res.NDefense != 0 || res.Findings[0].Kind != "death" {
 		t.Errorf("own death must stay a finding: %+v", res)
+	}
+}
+
+func TestTakenByAbility(t *testing.T) {
+	me := prof("Me", 600, 200, nil, nil)
+	me.TakenBy = map[string]float64{"Pulse": 2000, "Cleave": 1000}
+	a := prof("A", 1200, 100, nil, nil)
+	a.TakenBy = map[string]float64{"Pulse": 1000, "Swirl": 5000}
+	b := prof("B", 1100, 100, nil, nil)
+	b.TakenBy = map[string]float64{"Pulse": 1200}
+	c := prof("C", 1000, 100, nil, nil)
+	c.Partial = true // damage taken was not read: must not count
+	c.TakenBy = map[string]float64{"Pulse": 9000}
+	res := Compare(me, []Profile{a, b, c}, NewBuffWords(nil, nil))
+	rows := map[string]AbilityTakenRow{}
+	var order []string
+	for _, r := range res.TakenBy {
+		rows[r.Ability] = r
+		order = append(order, r.Ability)
+	}
+	if len(order) != 3 || order[0] != "Swirl" {
+		t.Fatalf("rows = %v, want 3 with Swirl first (biggest median)", order)
+	}
+	if p := rows["Pulse"]; p.Me != 10 || p.Median != 11 {
+		t.Errorf("Pulse per second: me %v, median %v; want 10 and 11", p.Me, p.Median)
+	}
+	if s := rows["Swirl"]; s.Me != 0 || s.Present != 0.5 {
+		t.Errorf("Swirl: me %v, present %v; want 0 and 0.5", s.Me, s.Present)
+	}
+	if res := Compare(me, []Profile{c}, NewBuffWords(nil, nil)); res.TakenBy != nil {
+		t.Errorf("no full references: TakenBy = %+v, want nil", res.TakenBy)
 	}
 }
 

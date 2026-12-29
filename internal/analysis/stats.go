@@ -42,13 +42,15 @@ func Quantile(vals []float64, p float64) float64 {
 // Dist describes the top players on one measure.
 type Dist struct {
 	Median  float64 `json:"median"`
+	P10     float64 `json:"p10"`
 	P25     float64 `json:"p25"`
 	P75     float64 `json:"p75"`
+	P90     float64 `json:"p90"`
 	Present float64 `json:"present"` // share of top players with a non-zero value
 }
 
 func dist(vals []float64) Dist {
-	d := Dist{Median: Median(vals), P25: Quantile(vals, .25), P75: Quantile(vals, .75)}
+	d := Dist{Median: Median(vals), P10: Quantile(vals, .1), P25: Quantile(vals, .25), P75: Quantile(vals, .75), P90: Quantile(vals, .9)}
 	if len(vals) > 0 {
 		n := 0
 		for _, v := range vals {
